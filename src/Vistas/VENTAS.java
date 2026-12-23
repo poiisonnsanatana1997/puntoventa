@@ -774,6 +774,7 @@ float totall = 0;
             int filas = tabla.getRowCount();
             String[][] proticket = new String[filas][3];
             List<RegistroVenta.Linea> lineas = new ArrayList<>();
+            RegistroVenta.Resultado registro;
             try {
                 for (int i = 0; i < filas; i++) {
                     String codigotabla = ""+tabla.getValueAt(i,0);
@@ -786,14 +787,14 @@ float totall = 0;
                     proticket[i][2] = cantidadtabla;
                 }
                 // Todo o nada: si falla, no se guarda nada y el carrito se conserva.
-                new RegistroVenta().registrar(oculta1.getText(), lineas);
+                registro = new RegistroVenta().registrar(oculta1.getText(), lineas);
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this,
                         "La venta NO se registró. No se guardó nada y el carrito se conserva.\n\n" + e.getMessage(),
                         "Error al registrar la venta", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            ticke.imprimir(proticket,filas,totall);
+            ticke.imprimir(proticket,filas,totall, registro.getFolio(), registro.getFechaHora());
             cancelar();
         }
     }

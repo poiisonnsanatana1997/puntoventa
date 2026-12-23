@@ -5,7 +5,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -18,6 +18,9 @@ public class RegistroVenta {
     /** Límite de saltos al seguir la cadena promo -> promo -> producto (evita ciclos). */
     private static final int MAX_CADENA_PROMOS = 20;
 
+    /** Intentos para encontrar un folio libre: V-... y sus sufijos -2, -3, ... */
+    private static final int MAX_INTENTOS_FOLIO = 99;
+
     /** Una línea del carrito. */
     public static class Linea {
         final String codigo;
@@ -28,6 +31,25 @@ public class RegistroVenta {
             this.codigo = codigo;
             this.cantidad = cantidad;
             this.subtotal = subtotal;
+        }
+    }
+
+    /** Folio y fecha/hora de una venta ya registrada. */
+    public static class Resultado {
+        private final String folio;
+        private final LocalDateTime fechaHora;
+
+        Resultado(String folio, LocalDateTime fechaHora) {
+            this.folio = folio;
+            this.fechaHora = fechaHora;
+        }
+
+        public String getFolio() {
+            return folio;
+        }
+
+        public LocalDateTime getFechaHora() {
+            return fechaHora;
         }
     }
 
@@ -43,11 +65,13 @@ public class RegistroVenta {
     }
 
     /**
-     * Registra la venta. Si cualquier línea falla, hace rollback y lanza la excepción;
-     * en ese caso no queda nada guardado.
+     * Registra la venta y devuelve su folio y su fecha/hora. Si cualquier línea falla,
+     * hace rollback y lanza la excepción; en ese caso no queda nada guardado.
      */
-    public void registrar(String usuario, List<Linea> lineas) throws SQLException {
-        String fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+    public Resultado registrar(String usuario, List<Linea> lineas) throws SQLException {
+        // Un solo instante por venta: folio, fecha guardada y ticket salen de aquí.
+        LocalDateTime ahora = LocalDateTime.now();
+        String fecha = ahora.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
 
         try (Connection con = new conexion().conexion()) {
             if (con == null) {
@@ -55,9 +79,11 @@ public class RegistroVenta {
             }
             con.setAutoCommit(false);
             try (PreparedStatement insVenta = con.prepareStatement(
-                         "INSERT INTO ventas(fecha,id_usuario,total,codigo,cantidad) VALUES(?,?,?,?,?)");
+                         "INSERT INTO ventas(fecha,id_usuario,total,codigo,cantidad,folio) VALUES(?,?,?,?,?,?)");
                  PreparedStatement updStock = con.prepareStatement(
                          "UPDATE productos SET stock = stock - ? WHERE id_producto = ?")) {
+
+                String folio = generarFolio(con, ahora);
 
                 for (Linea linea : lineas) {
                     Descuento d = resolverDescuento(con, linea);
@@ -67,6 +93,7 @@ public class RegistroVenta {
                     insVenta.setString(3, linea.subtotal);
                     insVenta.setString(4, linea.codigo);
                     insVenta.setInt(5, linea.cantidad);
+                    insVenta.setString(6, folio);
                     insVenta.executeUpdate();
 
                     updStock.setInt(1, d.piezas);
@@ -74,11 +101,33 @@ public class RegistroVenta {
                     updStock.executeUpdate();
                 }
                 con.commit();
+                return new Resultado(folio, ahora);
             } catch (SQLException | RuntimeException e) {
                 con.rollback();
                 throw e;
             }
         }
+    }
+
+    /**
+     * Folio de la venta con formato V-yyyyMMdd-HHmmss. Si ese folio ya existe (dos ventas
+     * en el mismo segundo), prueba con los sufijos -2, -3, ... hasta MAX_INTENTOS_FOLIO.
+     */
+    private String generarFolio(Connection con, LocalDateTime fechaHora) throws SQLException {
+        String base = "V-" + fechaHora.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        try (PreparedStatement ps = con.prepareStatement("SELECT 1 FROM ventas WHERE folio = ? LIMIT 1")) {
+            for (int intento = 1; intento <= MAX_INTENTOS_FOLIO; intento++) {
+                String folio = (intento == 1) ? base : base + "-" + intento;
+                ps.setString(1, folio);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return folio;
+                    }
+                }
+            }
+        }
+        throw new SQLException("No se pudo generar un folio libre para la venta ("
+                + MAX_INTENTOS_FOLIO + " intentos).");
     }
 
     /**

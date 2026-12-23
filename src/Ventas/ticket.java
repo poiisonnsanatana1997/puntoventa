@@ -36,6 +36,8 @@ public class ticket{
     String[][] proticket;
     int count = 0;
     float totall = 0;
+    String folio;
+    LocalDateTime fechaHora;
 
     private static final BufferedImage logoImage;
     private static final boolean logoLoaded;
@@ -274,8 +276,12 @@ public class BillPrintable implements Printable{
             String totalFormatted = formatCurrency(String.valueOf(totall));
             g2d.drawString("Total: "+totalFormatted, getRightAlignedX("Total: "+totalFormatted, (int)width, metrics), y);y+=yShift;
             g2d.drawString("--------------------------------",0,y);y+=yShift;
+            if (folio != null && !folio.isEmpty()) {
+                g2d.drawString("Folio: " + folio, 0, y); y += yShift;
+            }
             DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
-            String Fecha = dtf.format(LocalDateTime.now());
+            LocalDateTime fechaTicket = (fechaHora != null) ? fechaHora : LocalDateTime.now();
+            String Fecha = dtf.format(fechaTicket);
             g2d.drawString(""+Fecha         ,0,y);y+=yShift;
             g2d.drawString("********************************",0,y);y+=yShift;
             g2d.drawString("      GRACIAS POR VISITAR       ",0,y);y+=yShift;
@@ -320,10 +326,12 @@ public class BillPrintable implements Printable{
 
     
 
-public void imprimir(String[][] pro, int filas, float total){
+public void imprimir(String[][] pro, int filas, float total, String folio, LocalDateTime fechaHora){
     totall = total;
     proticket = pro;
     count = filas;
+    this.folio = folio;
+    this.fechaHora = fechaHora;
     
     PrinterJob pj = PrinterJob.getPrinterJob();        
         pj.setPrintable(new BillPrintable(),getPageFormat(pj));
