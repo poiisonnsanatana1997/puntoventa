@@ -132,7 +132,7 @@ DefaultTableModel modelo;
                 + "FROM ventas v "
                 + "LEFT JOIN productos p ON v.codigo = p.id_producto "
                 + "LEFT JOIN promos pr ON v.codigo = pr.id_producto "
-                + "WHERE v.id_usuario = ? AND v.fecha = ?";
+                + "WHERE v.id_usuario = ? AND DATE(v.fecha) = ?";
         conexion con = new conexion();
         try (Connection acceso = con.conexion();
              PreparedStatement ps = acceso.prepareStatement(sql)) {

@@ -244,17 +244,17 @@ DefaultTableModel modelo;
                 JOptionPane.showMessageDialog(this, "Código obligatorio");
                 return;
             }
-            sql = "SELECT * FROM ventas WHERE codigo = ? AND fecha BETWEEN ? AND ?";
+            sql = "SELECT * FROM ventas WHERE codigo = ? AND DATE(fecha) BETWEEN ? AND ?";
             extraParam = new String[]{codigo, Fecha1, Fecha2};
         } else if (jCheckBox_USUARIO.isSelected()) {
             if (codigo_usuario.getText().isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Usuario obligatorio");
                 return;
             }
-            sql = "SELECT * FROM ventas WHERE id_usuario = ? AND fecha BETWEEN ? AND ?";
+            sql = "SELECT * FROM ventas WHERE id_usuario = ? AND DATE(fecha) BETWEEN ? AND ?";
             extraParam = new String[]{codigo_usuario.getText(), Fecha1, Fecha2};
         } else {
-            sql = "SELECT * FROM ventas WHERE fecha BETWEEN ? AND ?";
+            sql = "SELECT * FROM ventas WHERE DATE(fecha) BETWEEN ? AND ?";
             extraParam = new String[]{Fecha1, Fecha2};
         }
 
@@ -417,6 +417,11 @@ DefaultTableModel modelo;
             for (int i = 0; i < inventario.getRowCount(); i++) {
                 
                 fecha = ""+inventario.getValueAt(i,0);
+                // El ticket de inventario imprime la fecha en x=0 y el nombre en x=60:
+                // se recorta a la fecha para que no se encimen.
+                if (fecha.length() > 10) {
+                    fecha = fecha.substring(0, 10);
+                }
                 Nombre = ""+inventario.getValueAt(i,1);
                 codido_pron = ""+inventario.getValueAt(i,2);
                 cantidad = ""+inventario.getValueAt(i,3);
