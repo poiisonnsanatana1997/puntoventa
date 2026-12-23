@@ -1,0 +1,5 @@
+# Copy this file as db.properties next to PuntoVenta.jar (the folder you run it from).
+# Never put db.properties inside the JAR or in src/.
+db.url=jdbc:mysql://localhost:3306/puntoventa?useSSL=false
+db.user=puntoventa_app
+db.password=CAMBIAR

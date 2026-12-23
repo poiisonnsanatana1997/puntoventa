@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir:*)",
+      "Bash(ant clean compile:*)",
+      "Bash(javac:*)",
+      "Bash(ls:*)",
+      "Bash(jar cvfm:*)",
+      "Bash(unzip:*)",
+      "Bash(java:*)",
+      "Bash(timeout 2 java:*)",
+      "Bash(echo \"Exit code: $?\")",
+      "Bash(jar xf:*)",
+      "Bash(xxd:*)",
+      "Bash(if exist META-INF rmdir /s /q META-INF)",
+      "Bash(timeout 2 cat:*)",
+      "Bash(mkdir -p \"C:/Users/mauricio.perez/Documents/Mauricio DS/Desarrollo/PuntoVenta/src/Config\")",
+      "Bash(touch \"C:/Users/mauricio.perez/Documents/Mauricio DS/Desarrollo/PuntoVenta/src/Config/.gitkeep\")",
+      "Bash(ant clean *)"
+    ]
+  }
+}

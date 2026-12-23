@@ -1,0 +1,16 @@
+src/Conexion/conexion.java
+src/Config/TicketConfig.java
+src/Inventario/imprimirinventario.java
+src/Login/Validar.java
+src/Ventas/ticket.java
+src/Ventas/ticketmodificar.java
+src/Vistas/AgregarProductos.java
+src/Vistas/corte.java
+src/Vistas/EMProductos.java
+src/Vistas/Inventario.java
+src/Vistas/Login.java
+src/Vistas/Perfil.java
+src/Vistas/Principal.java
+src/Vistas/ProductoCellRenderer.java
+src/Vistas/ProductoItem.java
+src/Vistas/VENTAS.java
