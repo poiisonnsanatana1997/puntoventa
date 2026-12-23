@@ -298,6 +298,23 @@ DefaultTableModel modelo;
         this.utilidad.setText(String.valueOf(totalVal - costoVal));
     }//GEN-LAST:event_jButton1ActionPerformed
 
+    /**
+     * Compara dos cadenas de fecha por su parte de dia (yyyy-MM-dd).
+     * ventas.fecha guarda fecha y hora (yyyy-MM-dd HH:mm:ss), asi que comparar
+     * la cadena completa dejaria cada venta como un grupo aparte y el reporte
+     * de inventario perderia la consolidacion por dia.
+     *
+     * @return true si ambas son del mismo dia; false si alguna es null.
+     */
+    private static boolean mismaFecha(String a, String b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        String fa = a.length() > 10 ? a.substring(0, 10) : a;
+        String fb = b.length() > 10 ? b.substring(0, 10) : b;
+        return fa.equals(fb);
+    }
+
     public void ordenar(String des[][], int count){
         String[] []ordenado = new String[count][6];
         int contador = 1;
@@ -307,7 +324,7 @@ DefaultTableModel modelo;
         for (int i = 0; i < count; i++) {
             for (int j = 0; j < contador; j++) {
                 if (jCheckBox_FECHA.isSelected()) {
-                    if (des[i][0].equals(ordenado[j][0]) && des[i][1].equals(ordenado[j][1]) && des[i][2].equals(ordenado[j][2])) {
+                    if (mismaFecha(des[i][0], ordenado[j][0]) && des[i][1].equals(ordenado[j][1]) && des[i][2].equals(ordenado[j][2])) {
                         confir = true;
                     } else {
                        confir = false; 
