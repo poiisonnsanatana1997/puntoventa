@@ -1,0 +1,9 @@
+# Copiar como db.properties junto a PuntoVenta.jar (dentro de dist/).
+# La app lo lee de System.getProperty("user.dir"), asi que debe estar en la
+# carpeta desde la que ejecutas el JAR.
+#
+# NUNCA va dentro del JAR.
+
+db.url=jdbc:mysql://127.0.0.1:3306/puntoventa_folio?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Mexico_City
+db.user=puntoventa_app
+db.password=puntoventa_dev_123
