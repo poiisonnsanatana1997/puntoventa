@@ -30,6 +30,7 @@ DefaultTableModel modelo;
         modelo.addColumn("Subtotal");
         modelo.addColumn("Folio");
         this.corte.setModel(modelo);
+        botonReimprimir.addActionListener(e -> abrirReimpresion());
     }
 
     /**
@@ -90,6 +91,7 @@ DefaultTableModel modelo;
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                                 .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(botonReimprimir, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                                 .addComponent(Primero, javax.swing.GroupLayout.DEFAULT_SIZE, 124, Short.MAX_VALUE))
                             .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 71, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(total, javax.swing.GroupLayout.PREFERRED_SIZE, 163, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -108,6 +110,8 @@ DefaultTableModel modelo;
                         .addComponent(Primero, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(45, 45, 45)
                         .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(botonReimprimir, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(34, 34, 34)
                         .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
@@ -118,6 +122,11 @@ DefaultTableModel modelo;
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void abrirReimpresion() {
+        java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        new Ventas.DialogoReimpresion(owner).setVisible(true);
+    }
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         cancelar();
@@ -181,6 +190,8 @@ DefaultTableModel modelo;
     private com.toedter.calendar.JDateChooser Primero;
     private javax.swing.JTable corte;
     private javax.swing.JButton jButton1;
+    /** Abre el dialogo de reimpresion por folio. */
+    private javax.swing.JButton botonReimprimir = new javax.swing.JButton("Reimprimir ticket");
     private javax.swing.JLabel jLabel1;
     private javax.swing.JScrollPane jScrollPane1;
     public javax.swing.JLabel oculto2;

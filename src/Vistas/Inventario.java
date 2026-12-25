@@ -550,12 +550,24 @@ DefaultTableModel modelo;
         jButton2.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         jButton2.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 38));
         izq.add(jButton2);
+        izq.add(javax.swing.Box.createVerticalStrut(8));
+
+        botonReimprimir.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        botonReimprimir.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 38));
+        botonReimprimir.addActionListener(e -> abrirReimpresion());
+        izq.add(botonReimprimir);
         izq.add(javax.swing.Box.createVerticalGlue());
 
         jPanel1.add(izq, java.awt.BorderLayout.WEST);
         jPanel1.add(jScrollPane1, java.awt.BorderLayout.CENTER);
         jPanel1.revalidate();
         jPanel1.repaint();
+    }
+
+    /** Abre el dialogo compartido de reimpresion por folio. */
+    private void abrirReimpresion() {
+        java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        new Ventas.DialogoReimpresion(owner).setVisible(true);
     }
 
     private javax.swing.JLabel encabezado(String texto) {
@@ -757,6 +769,8 @@ public void cambioProducto(String codigo) {
     private javax.swing.JTable inventario;
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
+    /** Abre el dialogo de reimpresion por folio. */
+    private javax.swing.JButton botonReimprimir = new javax.swing.JButton("Reimprimir ticket");
     private javax.swing.JCheckBox jCheckBox_FECHA;
     private javax.swing.JCheckBox jCheckBox_PRODUCTO;
     private javax.swing.JCheckBox jCheckBox_PROVEEDOR;

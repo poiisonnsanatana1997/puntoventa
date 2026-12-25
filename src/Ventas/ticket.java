@@ -38,6 +38,8 @@ public class ticket{
     float totall = 0;
     String folio;
     LocalDateTime fechaHora;
+    /** Leyenda de reimpresion; null = ticket normal de venta (sin cambios). */
+    String leyendaReimpresion;
 
     private static final BufferedImage logoImage;
     private static final boolean logoLoaded;
@@ -278,6 +280,10 @@ public class BillPrintable implements Printable{
             g2d.drawString("--------------------------------",0,y);y+=yShift;
             if (folio != null && !folio.isEmpty()) {
                 g2d.drawString("Folio: " + folio, 0, y); y += yShift;
+                // Unica diferencia con el ticket de venta: la leyenda de reimpresion.
+                if (leyendaReimpresion != null && !leyendaReimpresion.isEmpty()) {
+                    g2d.drawString(leyendaReimpresion, 0, y); y += yShift;
+                }
             }
             DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
             LocalDateTime fechaTicket = (fechaHora != null) ? fechaHora : LocalDateTime.now();
@@ -327,6 +333,16 @@ public class BillPrintable implements Printable{
     
 
 public void imprimir(String[][] pro, int filas, float total, String folio, LocalDateTime fechaHora){
+    imprimir(pro, filas, total, folio, fechaHora, null);
+}
+
+    /**
+     * Igual que imprimir() de 5 parametros, pero con una leyenda opcional de reimpresion
+     * que se dibuja bajo el folio. Con null el ticket sale identico al de una venta.
+     */
+public void imprimir(String[][] pro, int filas, float total, String folio, LocalDateTime fechaHora,
+                     String leyendaReimpresion){
+    this.leyendaReimpresion = leyendaReimpresion;
     totall = total;
     proticket = pro;
     count = filas;
