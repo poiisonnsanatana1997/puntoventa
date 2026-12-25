@@ -480,7 +480,13 @@ DefaultTableModel modelo;
                 proticket[i][5] = folio;
                 
             }
-            impri.imprimir(proticket,inventario.getRowCount(),Integer.parseInt(total.getText()));
+            // El total se pasa como numero. Antes se hacia Integer.parseInt(total.getText()),
+            // que reventaba con NumberFormatException porque el label mostraba "174.0"
+            // (y ahora "$174.00"): el boton Imprimir nunca llego a abrir el dialogo.
+            float totalNum = SumarTabla();
+            float costoNum = Sumarcosto();
+            impri.imprimir(proticket, inventario.getRowCount(), totalNum, totalNum - costoNum,
+                    textoPeriodo(), textoFiltros());
         
     }//GEN-LAST:event_jButton2ActionPerformed
     /**
@@ -626,6 +632,45 @@ DefaultTableModel modelo;
         p.add(jLabel2);
         p.add(utilidad);
         return p;
+    }
+
+    /** "Del 2026-12-21 al 2026-12-23" a partir de los selectores de fecha. */
+    private String textoPeriodo() {
+        String f1 = ((JTextField) Primero.getDateEditor().getUiComponent()).getText();
+        String f2 = ((JTextField) Segundo.getDateEditor().getUiComponent()).getText();
+        if (f1.isEmpty() && f2.isEmpty()) {
+            return "";
+        }
+        if (f1.equals(f2)) {
+            return "Del " + f1;
+        }
+        return "Del " + f1 + " al " + f2;
+    }
+
+    /** "Producto: P001 | Folio: 0915" con los filtros que tengan texto. Vacio si no hay. */
+    private String textoFiltros() {
+        StringBuilder sb = new StringBuilder();
+        agregarFiltro(sb, "Producto", codigo_producto.getText());
+        agregarFiltro(sb, "Proveedor", codigo_proveedor.getText());
+        agregarFiltro(sb, "Usuario", codigo_usuario.getText());
+        agregarFiltro(sb, "Folio", codigo_folio.getText());
+        if (jCheckBox_FECHA.isSelected()) {
+            if (sb.length() > 0) {
+                sb.append(" | ");
+            }
+            sb.append("Agrupado por dia");
+        }
+        return sb.toString();
+    }
+
+    private void agregarFiltro(StringBuilder sb, String etiqueta, String valor) {
+        if (valor == null || valor.trim().isEmpty()) {
+            return;
+        }
+        if (sb.length() > 0) {
+            sb.append(" | ");
+        }
+        sb.append(etiqueta).append(": ").append(valor.trim());
     }
 
     /** Formatea un importe como $1,234.50 (el ticket ya usa el mismo criterio). */
