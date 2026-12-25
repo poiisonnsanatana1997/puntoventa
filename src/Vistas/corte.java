@@ -28,6 +28,7 @@ DefaultTableModel modelo;
         modelo.addColumn("Codigo");
         modelo.addColumn("Cantidad");
         modelo.addColumn("Subtotal");
+        modelo.addColumn("Folio");
         this.corte.setModel(modelo);
     }
 
@@ -128,7 +129,7 @@ DefaultTableModel modelo;
             return;
         }
 
-        String sql = "SELECT v.cantidad, v.total, COALESCE(p.nombre, pr.nombre, v.codigo) AS nombre_producto "
+        String sql = "SELECT v.cantidad, v.total, v.folio, COALESCE(p.nombre, pr.nombre, v.codigo) AS nombre_producto "
                 + "FROM ventas v "
                 + "LEFT JOIN productos p ON v.codigo = p.id_producto "
                 + "LEFT JOIN promos pr ON v.codigo = pr.id_producto "
@@ -142,10 +143,11 @@ DefaultTableModel modelo;
                 boolean found = false;
                 while (rs.next()) {
                     found = true;
-                    String[] info = new String[3];
+                    String[] info = new String[4];
                     info[0] = rs.getString("nombre_producto");
                     info[1] = rs.getString("cantidad");
                     info[2] = rs.getString("total");
+                    info[3] = rs.getString("folio");
                     modelo.addRow(info);
                 }
                 if (!found) {

@@ -110,6 +110,7 @@ public class BillPrintable implements Printable{
             String codido_pron = "";
             String cantidad = "";
             String Subtotal = "";
+            String folio = "";
             ///////////////// Product price Get ///////////
             DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
             String Fecha = dtf.format(LocalDateTime.now());
@@ -130,12 +131,21 @@ public class BillPrintable implements Printable{
                     codido_pron =proticket[i][2];
                     cantidad =proticket[i][3];
                     Subtotal =proticket[i][4];
+                    folio = proticket[i][5] == null ? "" : proticket[i][5];
                     
                     g2d.drawString(fecha,0,y);
                     g2d.drawString(Nombre,60,y);y+=yShift;
                     g2d.drawString(codido_pron,0,y);
                     g2d.drawString(cantidad,90,y);
                     g2d.drawString(Subtotal,120,y);y+=yShift;
+                    // Folio(s) de la(s) venta(s) de esta fila. Varias ventas consolidadas
+                    // pueden traer varios folios separados por coma, asi que se parte en lineas.
+                    if (!folio.isEmpty()) {
+                        for (String f : folio.split(", ")) {
+                            g2d.drawString("Folio: " + f, 0, y);
+                            y += yShift;
+                        }
+                    }
             }
             
             g2d.drawString("--------------------------------",0,y);y+=yShift;

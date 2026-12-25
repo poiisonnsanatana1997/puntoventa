@@ -77,36 +77,64 @@ public class OrdenarFechaTest {
             });
 
             String[][] conHora = {
-                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00"},
-                {"2026-12-23 14:31:10", "1", "P001", "1", "11.00", "15.50"},
-                {"2026-12-23 14:32:20", "1", "P001", "3", "33.00", "46.50"},
+                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00", "V-20261223-143000"},
+                {"2026-12-23 14:31:10", "1", "P001", "1", "11.00", "15.50", "V-20261223-143110"},
+                {"2026-12-23 14:32:20", "1", "P001", "3", "33.00", "46.50", "V-20261223-143220"},
             };
             check("3 ventas mismo dia/producto/usuario -> 1 fila",
                   ordenar(conHora, true) == 1, "filas=" + ordenar(conHora, true));
 
             String[][] dosDias = {
-                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00"},
-                {"2026-12-24 09:00:00", "1", "P001", "1", "11.00", "15.50"},
+                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00", "V-20261223-143000"},
+                {"2026-12-24 09:00:00", "1", "P001", "1", "11.00", "15.50", "V-20261224-090000"},
             };
             int f2 = ordenar(dosDias, true);
             check("2 dias distintos -> 2 filas", f2 == 2, "filas=" + f2);
 
             String[][] dosProd = {
-                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00"},
-                {"2026-12-23 14:31:00", "1", "P002", "1", "10.00", "14.00"},
+                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00", "V-20261223-143000"},
+                {"2026-12-23 14:31:00", "1", "P002", "1", "10.00", "14.00", "V-20261223-143100"},
             };
             int f3 = ordenar(dosProd, true);
             check("mismo dia, producto distinto -> 2 filas", f3 == 2, "filas=" + f3);
 
             String[][] dosUsr = {
-                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00"},
-                {"2026-12-23 14:31:00", "2", "P001", "1", "11.00", "15.50"},
+                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00", "V-20261223-143000"},
+                {"2026-12-23 14:31:00", "2", "P001", "1", "11.00", "15.50", "V-20261223-143100"},
             };
             int f4 = ordenar(dosUsr, true);
             check("mismo dia, usuario distinto -> 2 filas", f4 == 2, "filas=" + f4);
 
             int f5 = ordenar(conHora, false);
             check("sin ordenar por fecha -> agrupa por codigo (1 fila)", f5 == 1, "filas=" + f5);
+
+            // --- Folio: lista completa de las ventas consolidadas ---
+            ordenar(conHora, true);
+            String folio = String.valueOf(modelo.getValueAt(0, 7));
+            check("folio: lista completa de las 3 ventas",
+                  folio.equals("V-20261223-143000, V-20261223-143110, V-20261223-143220"),
+                  folio);
+            check("folio: la tabla tiene 8 columnas", modelo.getColumnCount() == 8,
+                  "columnas=" + modelo.getColumnCount());
+            check("folio: es la ultima columna (no desplaza 0-5 del ticket)",
+                  modelo.getColumnCount() == 8 && "Folio".equals(modelo.getColumnName(7)),
+                  "col[7]=" + modelo.getColumnName(7));
+
+            // --- Folio: fila de una sola venta ---
+            ordenar(new String[][]{
+                {"2026-12-23 14:30:00", "1", "P001", "2", "22.00", "31.00", "V-20261223-143000"},
+            }, true);
+            String folio1 = String.valueOf(modelo.getValueAt(0, 7));
+            check("folio: fila de 1 venta -> folio unico",
+                  folio1.equals("V-20261223-143000"), folio1);
+
+            // --- Folio: dos filas distintas conservan su propio folio ---
+            ordenar(dosProd, true);
+            String fa = String.valueOf(modelo.getValueAt(0, 7));
+            String fb = String.valueOf(modelo.getValueAt(1, 7));
+            check("folio: filas separadas -> folios distintos",
+                  !fa.equals(fb) && fa.startsWith("V-") && fb.startsWith("V-"),
+                  fa + " | " + fb);
         }
 
         System.out.println();

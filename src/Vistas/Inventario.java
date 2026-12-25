@@ -29,6 +29,7 @@ DefaultTableModel modelo;
         modelo.addColumn("sub-costo");
         modelo.addColumn("Sub-total");
         modelo.addColumn("proveedor");
+        modelo.addColumn("Folio");
         this.inventario.setModel(modelo);
     }
 
@@ -274,7 +275,7 @@ DefaultTableModel modelo;
                     JOptionPane.showMessageDialog(this, "No se encontraron ventas en ese rango");
                     return;
                 }
-                String[][] arreglo_des = new String[filas][6];
+                String[][] arreglo_des = new String[filas][7];
                 rs.beforeFirst();
                 while (rs.next()) {
                     arreglo_des[contador][0] = rs.getString("fecha");
@@ -283,6 +284,7 @@ DefaultTableModel modelo;
                     arreglo_des[contador][3] = rs.getString("cantidad");
                     arreglo_des[contador][4] = rs.getString("total");
                     arreglo_des[contador][5] = rs.getString("total");
+                    arreglo_des[contador][6] = rs.getString("folio");
                     contador++;
                 }
                 ordenar(arreglo_des, filas);
@@ -316,7 +318,7 @@ DefaultTableModel modelo;
     }
 
     public void ordenar(String des[][], int count){
-        String[] []ordenado = new String[count][6];
+        String[] []ordenado = new String[count][7];
         int contador = 1;
         int total_orde = 0;
         boolean confir = false;
@@ -353,6 +355,8 @@ DefaultTableModel modelo;
                     ordenado[j][3] = String.valueOf(totalcantidad);
                     ordenado[j][4] = String.valueOf(totalcosto);
                     ordenado[j][5] = String.valueOf(totalsub);
+                    // Lista completa de folios de las ventas consolidadas en esta fila.
+                    ordenado[j][6] = (ordenado[j][6] == null ? des[i][6] : ordenado[j][6] + ", " + des[i][6]);
 
                     j = contador;
                 } else {
@@ -363,6 +367,7 @@ DefaultTableModel modelo;
                         ordenado[j][3] = des[i][3];
                         ordenado[j][4] = des[i][4];
                         ordenado[j][5] = des[i][5];
+                        ordenado[j][6] = des[i][6];
                         j = contador;
                         contador = contador + 1;
                         total_orde ++;
@@ -374,6 +379,7 @@ DefaultTableModel modelo;
                             ordenado[j][3] = des[i][3];
                             ordenado[j][4] = des[i][4];
                             ordenado[j][5] = des[i][5];
+                            ordenado[j][6] = des[i][6];
                             j = contador;
                             contador = contador + 1;
                             total_orde ++;
@@ -393,7 +399,7 @@ DefaultTableModel modelo;
             }
             if(jCheckBox_PROVEEDOR.isSelected()){
                  if(codigo_proveedor.getText().equals(String.valueOf(proveedor))){
-                  String []info=new String[7];
+                  String []info=new String[8];
                   info[0] = ordenado[h][0];
                   info[1] = ordenado[h][1];
                   info[2] = nombre;
@@ -401,10 +407,11 @@ DefaultTableModel modelo;
                   info[4] = String.valueOf(operacion);
                   info[5] = ordenado[h][5];
                   info[6] = String.valueOf(proveedor);
+                  info[7] = ordenado[h][6];
                   modelo.addRow(info);  
                 }
             }else{
-                String []info=new String[7];
+                String []info=new String[8];
                   info[0] = ordenado[h][0];
                   info[1] = ordenado[h][1];
                   info[2] = nombre;
@@ -412,6 +419,7 @@ DefaultTableModel modelo;
                   info[4] = String.valueOf(operacion);
                   info[5] = ordenado[h][5];
                   info[6] = String.valueOf(proveedor);
+                  info[7] = ordenado[h][6];
                   modelo.addRow(info);  
             }
             
@@ -428,9 +436,10 @@ DefaultTableModel modelo;
             String codido_pron = "";
             String cantidad = "";
             String Subtotal = "";
+            String folio = "";
             
             String[][] proticket;
-            proticket = new String[inventario.getRowCount()][5]; 
+            proticket = new String[inventario.getRowCount()][6]; 
             for (int i = 0; i < inventario.getRowCount(); i++) {
                 
                 fecha = ""+inventario.getValueAt(i,0);
@@ -449,6 +458,9 @@ DefaultTableModel modelo;
                 proticket[i][2] = codido_pron;
                 proticket[i][3] = cantidad;
                 proticket[i][4] = Subtotal;
+                Object folioCelda = inventario.getValueAt(i,7);
+                folio = folioCelda == null ? "" : folioCelda.toString();
+                proticket[i][5] = folio;
                 
             }
             impri.imprimir(proticket,inventario.getRowCount(),Integer.parseInt(total.getText()));
