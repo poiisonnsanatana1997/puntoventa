@@ -23,7 +23,7 @@ DefaultTableModel modelo;
         initComponents();
         modelo =  new DefaultTableModel();
         modelo.addColumn("Fecha");
-        modelo.addColumn("Nombre");
+        modelo.addColumn("Usuario");
         modelo.addColumn("Producto");
         modelo.addColumn("Cantidad");
         modelo.addColumn("sub-costo");
@@ -31,6 +31,11 @@ DefaultTableModel modelo;
         modelo.addColumn("proveedor");
         modelo.addColumn("Folio");
         this.inventario.setModel(modelo);
+        redisenarPanel();
+        // Las columnas se reparten el ancho disponible del scroll pane.
+        // (Inventario es un JInternalFrame y Principal ya lo abre con setMaximum(true);
+        // lo que faltaba era que el scroll pane creciera con el marco, no su tamano.)
+        this.inventario.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
     }
 
     /**
@@ -96,7 +101,7 @@ DefaultTableModel modelo;
         jLabel1.setText("Total:");
 
         total.setFont(new java.awt.Font("Tahoma", 1, 24)); // NOI18N
-        total.setText("0.00");
+        total.setText("$0.00");
 
         jButton2.setText("Imprimir");
         jButton2.addActionListener(new java.awt.event.ActionListener() {
@@ -110,7 +115,7 @@ DefaultTableModel modelo;
         jLabel2.setText("Utilidad:");
 
         utilidad.setFont(new java.awt.Font("Tahoma", 1, 24)); // NOI18N
-        utilidad.setText("0.00");
+        utilidad.setText("$0.00");
 
         jLabel3.setText("PRODUCTO");
 
@@ -155,12 +160,12 @@ DefaultTableModel modelo;
                     .addComponent(jLabel6))
                 .addGap(30, 30, 30)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 658, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE, Short.MAX_VALUE)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addComponent(jCheckBox_FECHA, javax.swing.GroupLayout.PREFERRED_SIZE, 21, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jLabel5)))
-                .addContainerGap(126, Short.MAX_VALUE))
+                .addContainerGap())
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -168,7 +173,7 @@ DefaultTableModel modelo;
                 .addGap(60, 60, 60)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 354, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE, Short.MAX_VALUE)
                         .addGap(18, 18, 18)
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(jLabel5, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -207,7 +212,7 @@ DefaultTableModel modelo;
                         .addComponent(utilidad)
                         .addGap(18, 18, 18)
                         .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(57, Short.MAX_VALUE))
+                .addContainerGap())
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -237,27 +242,33 @@ DefaultTableModel modelo;
             return;
         }
 
-        String sql;
-        String[] extraParam = null;
-        if (jCheckBox_PRODUCTO.isSelected()) {
-            String codigo = codigo_producto.getText();
-            if (codigo.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Código obligatorio");
-                return;
-            }
-            sql = "SELECT * FROM ventas WHERE codigo = ? AND DATE(fecha) BETWEEN ? AND ?";
-            extraParam = new String[]{codigo, Fecha1, Fecha2};
-        } else if (jCheckBox_USUARIO.isSelected()) {
-            if (codigo_usuario.getText().isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Usuario obligatorio");
-                return;
-            }
-            sql = "SELECT * FROM ventas WHERE id_usuario = ? AND DATE(fecha) BETWEEN ? AND ?";
-            extraParam = new String[]{codigo_usuario.getText(), Fecha1, Fecha2};
-        } else {
-            sql = "SELECT * FROM ventas WHERE DATE(fecha) BETWEEN ? AND ?";
-            extraParam = new String[]{Fecha1, Fecha2};
+        // Los filtros son opcionales y se combinan: se aplica solo el que tenga texto.
+        // Antes esto dependia de checkboxes y era excluyente (if / else if).
+        String codigo = codigo_producto.getText().trim();
+        String usuario = codigo_usuario.getText().trim();
+        String folio = codigo_folio.getText().trim();
+
+        StringBuilder sqlBuilder = new StringBuilder(
+                "SELECT * FROM ventas WHERE DATE(fecha) BETWEEN ? AND ?");
+        java.util.List<String> params = new java.util.ArrayList<>();
+        params.add(Fecha1);
+        params.add(Fecha2);
+        if (!codigo.isEmpty()) {
+            sqlBuilder.append(" AND codigo = ?");
+            params.add(codigo);
         }
+        if (!usuario.isEmpty()) {
+            sqlBuilder.append(" AND id_usuario = ?");
+            params.add(usuario);
+        }
+        // Folio completo o parcial: LIKE con comodines a los dos lados.
+        if (!folio.isEmpty()) {
+            sqlBuilder.append(" AND folio LIKE ?");
+            params.add("%" + folio + "%");
+        }
+        sqlBuilder.append(" ORDER BY fecha DESC");
+        String sql = sqlBuilder.toString();
+        String[] extraParam = params.toArray(new String[0]);
 
         conexion con = new conexion();
         try (Connection acceso = con.conexion();
@@ -296,8 +307,8 @@ DefaultTableModel modelo;
 
         float totalVal = SumarTabla();
         float costoVal = Sumarcosto();
-        this.total.setText(String.valueOf(totalVal));
-        this.utilidad.setText(String.valueOf(totalVal - costoVal));
+        this.total.setText(formatoMoneda(totalVal));
+        this.utilidad.setText(formatoMoneda(totalVal - costoVal));
     }//GEN-LAST:event_jButton1ActionPerformed
 
     /**
@@ -402,8 +413,9 @@ DefaultTableModel modelo;
             if(nombre.equals("")){
                 nombre = ordenado[h][2];
             }
-            if(jCheckBox_PROVEEDOR.isSelected()){
-                 if(codigo_proveedor.getText().equals(String.valueOf(proveedor))){
+            // El filtro de proveedor se aplica si el campo tiene texto.
+            if(!codigo_proveedor.getText().trim().isEmpty()){
+                 if(codigo_proveedor.getText().trim().equals(String.valueOf(proveedor))){
                   String []info=new String[8];
                   info[0] = ordenado[h][0];
                   info[1] = ordenado[h][1];
@@ -471,7 +483,159 @@ DefaultTableModel modelo;
             impri.imprimir(proticket,inventario.getRowCount(),Integer.parseInt(total.getText()));
         
     }//GEN-LAST:event_jButton2ActionPerformed
-public float SumarTabla() {
+    /**
+     * Reacomoda el panel de controles con el flujo entradas -> accion -> resultado.
+     *
+     * Se reaprovechan los mismos componentes y listeners de initComponents(); solo
+     * cambia la presentacion. Va en el constructor (despues de initComponents) para
+     * que una regeneracion del form de NetBeans no lo borre.
+     *
+     * Los checkboxes de PRODUCTO / PROVEEDOR / USUARIO dejan de pintarse: Buscar
+     * ahora decide si aplica cada filtro segun haya texto en el campo.
+     */
+    private void redisenarPanel() {
+        jPanel1.removeAll();
+        jPanel1.setLayout(new java.awt.BorderLayout(18, 0));
+
+        javax.swing.JPanel izq = new javax.swing.JPanel();
+        izq.setLayout(new javax.swing.BoxLayout(izq, javax.swing.BoxLayout.Y_AXIS));
+        izq.setBorder(javax.swing.BorderFactory.createEmptyBorder(18, 18, 18, 6));
+        izq.setPreferredSize(new java.awt.Dimension(340, 0));
+
+        // ---- 1 · PERIODO: un solo control de rango ----
+        izq.add(encabezado("1 · PERIODO"));
+        izq.add(controlRango());
+        izq.add(javax.swing.Box.createVerticalStrut(16));
+
+        // ---- 2 · FILTROS: opcionales, se combinan ----
+        izq.add(encabezado("2 · FILTROS  ·  opcional"));
+        izq.add(filaCampo("Producto", codigo_producto));
+        izq.add(filaCampo("Proveedor", codigo_proveedor));
+        izq.add(filaCampo("Usuario", codigo_usuario));
+        codigo_folio.setToolTipText("Folio completo o parcial, ej: 091500");
+        izq.add(filaCampo("Folio", codigo_folio));
+        izq.add(javax.swing.Box.createVerticalStrut(16));
+
+        // ---- 3 · COMO MOSTRAR ----
+        izq.add(encabezado("3 · CÓMO MOSTRAR"));
+        izq.add(filaCheck("Agrupar ventas por día", jCheckBox_FECHA));
+        izq.add(javax.swing.Box.createVerticalStrut(18));
+
+        // ---- Accion ----
+        jButton1.setText("Buscar");
+        jButton1.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 14));
+        jButton1.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        jButton1.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 42));
+        izq.add(jButton1);
+        izq.add(javax.swing.Box.createVerticalStrut(14));
+
+        javax.swing.JSeparator sep = new javax.swing.JSeparator();
+        sep.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        sep.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 1));
+        izq.add(sep);
+        izq.add(javax.swing.Box.createVerticalStrut(14));
+
+        // ---- Resultado ----
+        izq.add(encabezado("RESULTADO"));
+        izq.add(tarjetaTotales());
+        izq.add(javax.swing.Box.createVerticalStrut(18));
+
+        jButton2.setText("Imprimir");
+        jButton2.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        jButton2.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 38));
+        izq.add(jButton2);
+        izq.add(javax.swing.Box.createVerticalGlue());
+
+        jPanel1.add(izq, java.awt.BorderLayout.WEST);
+        jPanel1.add(jScrollPane1, java.awt.BorderLayout.CENTER);
+        jPanel1.revalidate();
+        jPanel1.repaint();
+    }
+
+    private javax.swing.JLabel encabezado(String texto) {
+        javax.swing.JLabel l = new javax.swing.JLabel(texto);
+        l.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 11));
+        l.setForeground(new java.awt.Color(90, 90, 90));
+        l.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        l.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 6, 0));
+        return l;
+    }
+
+    /** Un solo control de rango: [desde] -> [hasta] dentro de un panel con borde. */
+    private javax.swing.JPanel controlRango() {
+        javax.swing.JPanel p = new javax.swing.JPanel();
+        p.setLayout(new javax.swing.BoxLayout(p, javax.swing.BoxLayout.X_AXIS));
+        p.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(190, 190, 190)),
+                javax.swing.BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+        p.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 40));
+        p.add(Primero);
+        p.add(javax.swing.Box.createHorizontalStrut(8));
+        javax.swing.JLabel flecha = new javax.swing.JLabel("→");
+        flecha.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 14));
+        p.add(flecha);
+        p.add(javax.swing.Box.createHorizontalStrut(8));
+        p.add(Segundo);
+        return p;
+    }
+
+    private javax.swing.JPanel filaCampo(String etiqueta, javax.swing.JTextField campo) {
+        javax.swing.JPanel p = new javax.swing.JPanel();
+        p.setLayout(new java.awt.BorderLayout(10, 0));
+        p.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 32));
+        p.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 6, 0));
+        javax.swing.JLabel l = new javax.swing.JLabel(etiqueta);
+        l.setPreferredSize(new java.awt.Dimension(78, 24));
+        p.add(l, java.awt.BorderLayout.WEST);
+        p.add(campo, java.awt.BorderLayout.CENTER);
+        return p;
+    }
+
+    private javax.swing.JPanel filaCheck(String etiqueta, javax.swing.JCheckBox check) {
+        javax.swing.JPanel p = new javax.swing.JPanel();
+        p.setLayout(new java.awt.BorderLayout(8, 0));
+        p.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 28));
+        check.setText(etiqueta);
+        p.add(check, java.awt.BorderLayout.CENTER);
+        return p;
+    }
+
+    /** Tarjeta con Total y Utilidad, alineados a la derecha y en negrita. */
+    private javax.swing.JPanel tarjetaTotales() {
+        javax.swing.JPanel p = new javax.swing.JPanel();
+        p.setLayout(new java.awt.GridLayout(2, 2, 10, 6));
+        p.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(190, 190, 190)),
+                javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+        p.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 76));
+
+        jLabel1.setText("Total");
+        jLabel2.setText("Utilidad");
+        java.awt.Font valor = new java.awt.Font("SansSerif", java.awt.Font.BOLD, 16);
+        total.setFont(valor);
+        total.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        utilidad.setFont(valor);
+        utilidad.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+
+        p.add(jLabel1);
+        p.add(total);
+        p.add(jLabel2);
+        p.add(utilidad);
+        return p;
+    }
+
+    /** Formatea un importe como $1,234.50 (el ticket ya usa el mismo criterio). */
+    public static String formatoMoneda(float valor) {
+        java.text.DecimalFormat df = new java.text.DecimalFormat("$#,##0.00");
+        df.setRoundingMode(java.math.RoundingMode.HALF_UP);
+        return df.format(valor);
+    }
+
+    public float SumarTabla() {
     float suma = 0;
     for (int i = 0; i < inventario.getRowCount(); i++) {
         Object val = inventario.getValueAt(i, 5);
@@ -495,7 +659,7 @@ public float Sumarcosto() {
 
 public void cancelar() {
     modelo.setRowCount(0);
-    this.total.setText("0.00");
+    this.total.setText(formatoMoneda(0f));
 }
 
     String nombre = "";
@@ -541,6 +705,8 @@ public void cambioProducto(String codigo) {
     private com.toedter.calendar.JDateChooser Primero;
     private com.toedter.calendar.JDateChooser Segundo;
     private javax.swing.JTextField codigo_producto;
+    /** Campo del filtro por folio; se crea en redisenarPanel(). */
+    private javax.swing.JTextField codigo_folio = new javax.swing.JTextField();
     private javax.swing.JTextField codigo_proveedor;
     private javax.swing.JTextField codigo_usuario;
     private javax.swing.JTable inventario;
