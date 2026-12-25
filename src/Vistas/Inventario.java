@@ -323,56 +323,48 @@ DefaultTableModel modelo;
         int total_orde = 0;
         boolean confir = false;
 
-        for (int i = 0; i < count; i++) {
-            for (int j = 0; j < contador; j++) {
-                if (jCheckBox_FECHA.isSelected()) {
+        if (!jCheckBox_FECHA.isSelected()) {
+            // Modo individual (por defecto): una fila por venta, sin consolidar.
+            // El folio de cada fila es el de esa venta.
+            for (int i = 0; i < count; i++) {
+                for (int c = 0; c < 7; c++) {
+                    ordenado[i][c] = des[i][c];
+                }
+                total_orde++;
+            }
+        } else {
+            // Modo agrupado ("R" marcado): consolida por dia + usuario + producto
+            // y acumula en lista los folios de las ventas fusionadas.
+            for (int i = 0; i < count; i++) {
+                for (int j = 0; j < contador; j++) {
                     if (mismaFecha(des[i][0], ordenado[j][0]) && des[i][1].equals(ordenado[j][1]) && des[i][2].equals(ordenado[j][2])) {
                         confir = true;
                     } else {
                        confir = false; 
                     }
-                } else {
-                    if (des[i][2].equals(ordenado[j][2])) {
-                        confir = true;
-                    } else {
-                        confir = false;
-                    }
-                }
                 
                 
-                if(confir) { 
-                    int cantida1 = Integer.parseInt(des[i][3]);
-                    int cantida2 = Integer.parseInt(ordenado[j][3]);
-                    int totalcantidad = cantida1 + cantida2;
-                    float subtotal1 = Float.parseFloat(des[i][5]);
-                    float subtotal2 = Float.parseFloat(ordenado[j][5]);
-                    float totalsub = subtotal1 + subtotal2;
+                    if(confir) { 
+                        int cantida1 = Integer.parseInt(des[i][3]);
+                        int cantida2 = Integer.parseInt(ordenado[j][3]);
+                        int totalcantidad = cantida1 + cantida2;
+                        float subtotal1 = Float.parseFloat(des[i][5]);
+                        float subtotal2 = Float.parseFloat(ordenado[j][5]);
+                        float totalsub = subtotal1 + subtotal2;
                     
-                    float costo1 = Float.parseFloat(des[i][4]);
-                    float costo2 = Float.parseFloat(ordenado[j][4]);
-                    float totalcosto = costo1 + costo2;
+                        float costo1 = Float.parseFloat(des[i][4]);
+                        float costo2 = Float.parseFloat(ordenado[j][4]);
+                        float totalcosto = costo1 + costo2;
                     
-                    ordenado[j][3] = String.valueOf(totalcantidad);
-                    ordenado[j][4] = String.valueOf(totalcosto);
-                    ordenado[j][5] = String.valueOf(totalsub);
-                    // Lista completa de folios de las ventas consolidadas en esta fila.
-                    ordenado[j][6] = (ordenado[j][6] == null ? des[i][6] : ordenado[j][6] + ", " + des[i][6]);
+                        ordenado[j][3] = String.valueOf(totalcantidad);
+                        ordenado[j][4] = String.valueOf(totalcosto);
+                        ordenado[j][5] = String.valueOf(totalsub);
+                        // Lista completa de folios de las ventas consolidadas en esta fila.
+                        ordenado[j][6] = (ordenado[j][6] == null ? des[i][6] : ordenado[j][6] + ", " + des[i][6]);
 
-                    j = contador;
-                } else {
-                    if (contador == 1) {
-                        ordenado[j][0] = des[i][0];
-                        ordenado[j][1] = des[i][1];
-                        ordenado[j][2] = des[i][2];
-                        ordenado[j][3] = des[i][3];
-                        ordenado[j][4] = des[i][4];
-                        ordenado[j][5] = des[i][5];
-                        ordenado[j][6] = des[i][6];
                         j = contador;
-                        contador = contador + 1;
-                        total_orde ++;
                     } else {
-                        if(ordenado[j][2] == null){
+                        if (contador == 1) {
                             ordenado[j][0] = des[i][0];
                             ordenado[j][1] = des[i][1];
                             ordenado[j][2] = des[i][2];
@@ -383,11 +375,24 @@ DefaultTableModel modelo;
                             j = contador;
                             contador = contador + 1;
                             total_orde ++;
+                        } else {
+                            if(ordenado[j][2] == null){
+                                ordenado[j][0] = des[i][0];
+                                ordenado[j][1] = des[i][1];
+                                ordenado[j][2] = des[i][2];
+                                ordenado[j][3] = des[i][3];
+                                ordenado[j][4] = des[i][4];
+                                ordenado[j][5] = des[i][5];
+                                ordenado[j][6] = des[i][6];
+                                j = contador;
+                                contador = contador + 1;
+                                total_orde ++;
+                            }
                         }
                     }
                 }
+                System.out.println("sale");
             }
-            System.out.println("sale");
         }
         
         

@@ -105,10 +105,30 @@ public class OrdenarFechaTest {
             int f4 = ordenar(dosUsr, true);
             check("mismo dia, usuario distinto -> 2 filas", f4 == 2, "filas=" + f4);
 
+            // --- Modo individual (por defecto, "R" sin marcar): una fila por venta ---
             int f5 = ordenar(conHora, false);
-            check("sin ordenar por fecha -> agrupa por codigo (1 fila)", f5 == 1, "filas=" + f5);
+            check("individual: 3 ventas -> 3 filas", f5 == 3, "filas=" + f5);
+            check("individual: cada fila con su folio",
+                  "V-20261223-143000".equals(String.valueOf(modelo.getValueAt(0, 7)))
+               && "V-20261223-143110".equals(String.valueOf(modelo.getValueAt(1, 7)))
+               && "V-20261223-143220".equals(String.valueOf(modelo.getValueAt(2, 7))),
+                  modelo.getValueAt(0,7) + " | " + modelo.getValueAt(1,7) + " | " + modelo.getValueAt(2,7));
+            check("individual: cantidades sin sumar",
+                  "2".equals(String.valueOf(modelo.getValueAt(0, 3)))
+               && "1".equals(String.valueOf(modelo.getValueAt(1, 3)))
+               && "3".equals(String.valueOf(modelo.getValueAt(2, 3))),
+                  modelo.getValueAt(0,3) + " | " + modelo.getValueAt(1,3) + " | " + modelo.getValueAt(2,3));
+            check("individual: la fecha conserva la hora",
+                  String.valueOf(modelo.getValueAt(0, 0)).contains("14:30:00"),
+                  String.valueOf(modelo.getValueAt(0,0)));
 
-            // --- Folio: lista completa de las ventas consolidadas ---
+            // En modo individual NO se debe consolidar nada, ni siquiera mismo producto
+            int f6 = ordenar(dosProd, false);
+            check("individual: producto distinto -> 2 filas", f6 == 2, "filas=" + f6);
+            int f7 = ordenar(dosDias, false);
+            check("individual: dias distintos -> 2 filas", f7 == 2, "filas=" + f7);
+
+            // --- Folio: lista completa de las ventas consolidadas ("R" marcado) ---
             ordenar(conHora, true);
             String folio = String.valueOf(modelo.getValueAt(0, 7));
             check("folio: lista completa de las 3 ventas",
