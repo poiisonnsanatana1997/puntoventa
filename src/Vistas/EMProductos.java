@@ -57,7 +57,7 @@ DefaultTableModel modelo;
         nombre = new javax.swing.JTextField();
         stock = new javax.swing.JTextField();
         precio = new javax.swing.JTextField();
-        proveedor = new javax.swing.JTextField();
+        proveedor = Proveedores.comboProveedores();
         jButton1 = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
         jButton3 = new javax.swing.JButton();
@@ -70,7 +70,7 @@ DefaultTableModel modelo;
         jScrollPane1 = new javax.swing.JScrollPane();
         tabla_proveedor = new javax.swing.JTable();
         jButton4 = new javax.swing.JButton();
-        Text_Proveedor = new javax.swing.JTextField();
+        Text_Proveedor = Proveedores.comboProveedores();
         jLabel9 = new javax.swing.JLabel();
         jButton5 = new javax.swing.JButton();
         imprimir = new javax.swing.JButton();
@@ -338,7 +338,8 @@ DefaultTableModel modelo;
         nombre_p = nombre.getText();
         stock_p = stock.getText();
         precio_p = precio.getText();
-        proveedor_p = proveedor.getText();
+        // El proveedor se elige de una lista.
+        proveedor_p = String.valueOf(Vistas.Proveedores.idDeCombo(proveedor));
         String fk_produ = fk_producto.getText();
         String costo_t = costo.getText();
         String id_buscar = BuscarCodigo.getText();
@@ -448,7 +449,7 @@ DefaultTableModel modelo;
                         nombre.setText(rs.getString("nombre"));
                         stock.setText(rs.getString("stock"));
                         precio.setText(rs.getString("costo"));
-                        proveedor.setText(rs.getString("id_proveedor"));
+                        seleccionarProveedor(proveedor, rs.getString("id_proveedor"));
                         fk_producto.setText(rs.getString("fk_producto"));
                         costo.setText(String.valueOf(rs.getFloat("costo_t")));
                     } else {
@@ -469,7 +470,7 @@ DefaultTableModel modelo;
                         nombre.setText(rs.getString("nombre"));
                         stock.setText(rs.getString("stock"));
                         precio.setText(rs.getString("costo"));
-                        proveedor.setText(rs.getString("id_proveedor"));
+                        seleccionarProveedor(proveedor, rs.getString("id_proveedor"));
                         costo.setText(String.valueOf(rs.getFloat("costo_t")));
                     } else {
                         JOptionPane.showMessageDialog(this, "El producto no existe");
@@ -483,7 +484,8 @@ DefaultTableModel modelo;
 
     private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
         cancelar();
-        String id_proveedor = Text_Proveedor.getText();
+        // El filtro es el proveedor elegido en la lista (0 = todos).
+        String id_proveedor = String.valueOf(Vistas.Proveedores.idDeCombo(Text_Proveedor));
         if (!id_proveedor.isEmpty()) {
             String sql = "SELECT * FROM productos WHERE id_proveedor = ?";
             conexion con = new conexion();
@@ -590,13 +592,29 @@ public void limpiar(){
     nombre.setText(null);
     stock.setText(null);
     precio.setText(null);
-    proveedor.setText(null);
+    proveedor.setSelectedIndex(0);
     costo.setText(null);
     fk_producto.setText(null);
 }
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JTextField BuscarCodigo;
-    private javax.swing.JTextField Text_Proveedor;
+    private javax.swing.JComboBox<String> Text_Proveedor;
+
+    /** Marca en el combo el proveedor con ese id (o el primero si no esta). */
+    private void seleccionarProveedor(javax.swing.JComboBox<String> combo, String id) {
+        if (combo == null) {
+            return;
+        }
+        for (int i = 0; i < combo.getItemCount(); i++) {
+            String item = combo.getItemAt(i).toString();
+            int guion = item.indexOf(" - ");
+            if (guion > 0 && item.substring(0, guion).equals(id)) {
+                combo.setSelectedIndex(i);
+                return;
+            }
+        }
+        combo.setSelectedIndex(0);
+    }
     private javax.swing.JTextField codigo;
     private javax.swing.JTextField costo;
     private javax.swing.JTextField fk_producto;
@@ -621,7 +639,7 @@ public void limpiar(){
     private javax.swing.JTextField nombre;
     private javax.swing.JTextField precio;
     private javax.swing.JCheckBox promo;
-    private javax.swing.JTextField proveedor;
+    private javax.swing.JComboBox<String> proveedor;
     private javax.swing.JTextField stock;
     private javax.swing.JTable tabla_proveedor;
     // End of variables declaration//GEN-END:variables

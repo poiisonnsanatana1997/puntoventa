@@ -43,7 +43,7 @@ public class AgregarProductos extends javax.swing.JInternalFrame {
         nombre = new javax.swing.JTextField();
         stock = new javax.swing.JTextField();
         precio = new javax.swing.JTextField();
-        proveedor = new javax.swing.JTextField();
+        proveedor = Proveedores.comboProveedores();
         jButton1 = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
         promoinput = new javax.swing.JTextField();
@@ -247,11 +247,16 @@ public class AgregarProductos extends javax.swing.JInternalFrame {
         nombre_p = nombre.getText();
         stock_p = stock.getText();
         precio_p = precio.getText();
-        proveedor_p = proveedor.getText();
+        // El proveedor se elige de una lista; 0 = ninguno.
+        proveedor_p = String.valueOf(Vistas.Proveedores.idDeCombo(proveedor));
         costo_p = costo.getText();
 
-        if (codigo_p.isEmpty() || nombre_p.isEmpty() || stock_p.isEmpty() || precio_p.isEmpty() || proveedor_p.isEmpty() || costo_p.isEmpty()) {
+        if (codigo_p.isEmpty() || nombre_p.isEmpty() || stock_p.isEmpty() || precio_p.isEmpty() || costo_p.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Todos los campos son obligatorios");
+            return;
+        }
+        if ("0".equals(proveedor_p)) {
+            JOptionPane.showMessageDialog(this, "Seleccione un proveedor");
             return;
         }
 
@@ -321,7 +326,7 @@ public class AgregarProductos extends javax.swing.JInternalFrame {
     nombre.setText(null);
     stock.setText(null);
     precio.setText(null);
-    proveedor.setText(null);
+    proveedor.setSelectedIndex(0);
     promoinput.setText(null);
     costo.setText(null);
 }
@@ -345,7 +350,7 @@ public class AgregarProductos extends javax.swing.JInternalFrame {
     private javax.swing.JTextField precio;
     private javax.swing.JCheckBox promo;
     private javax.swing.JTextField promoinput;
-    private javax.swing.JTextField proveedor;
+    private javax.swing.JComboBox<String> proveedor;
     private javax.swing.JTextField stock;
     // End of variables declaration//GEN-END:variables
 }

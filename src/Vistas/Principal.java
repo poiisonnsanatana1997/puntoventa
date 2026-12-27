@@ -123,10 +123,20 @@ public class Principal extends javax.swing.JFrame {
 
         Menu_proveedores.setText("PROVEEDORES");
 
-        jMenuItem3.setText("Agragar");
+        jMenuItem3.setText("Proveedores");
+        jMenuItem3.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem3ActionPerformed(evt);
+            }
+        });
         Menu_proveedores.add(jMenuItem3);
 
-        jMenuItem4.setText("Eliminar");
+        jMenuItem4.setText("Dar de baja / Reactivar");
+        jMenuItem4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem4ActionPerformed(evt);
+            }
+        });
         Menu_proveedores.add(jMenuItem4);
 
         jMenuBar1.add(Menu_proveedores);
@@ -286,6 +296,29 @@ public class Principal extends javax.swing.JFrame {
             }
         });
     }
+
+    private void jMenuItem3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3ActionPerformed
+        Proveedores formPRV = new Proveedores();
+        VentanaPrincipal.add(formPRV);
+        formPRV.setVisible(true);
+        try {
+            formPRV.setMaximum(true);
+        } catch (PropertyVetoException ex) {
+            Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }//GEN-LAST:event_jMenuItem3ActionPerformed
+
+    private void jMenuItem4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4ActionPerformed
+        // Dar de baja y reactivar es parte de la misma pantalla de proveedores.
+        Proveedores formPRV = new Proveedores();
+        VentanaPrincipal.add(formPRV);
+        formPRV.setVisible(true);
+        try {
+            formPRV.setMaximum(true);
+        } catch (PropertyVetoException ex) {
+            Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }//GEN-LAST:event_jMenuItem4ActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     public javax.swing.JMenu Menu_administracion;

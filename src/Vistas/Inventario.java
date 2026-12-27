@@ -62,7 +62,7 @@ DefaultTableModel modelo;
         codigo_producto = new javax.swing.JTextField();
         jLabel3 = new javax.swing.JLabel();
         jCheckBox_PROVEEDOR = new javax.swing.JCheckBox();
-        codigo_proveedor = new javax.swing.JTextField();
+        codigo_proveedor = Proveedores.comboProveedores();
         jLabel4 = new javax.swing.JLabel();
         jCheckBox_FECHA = new javax.swing.JCheckBox();
         jLabel5 = new javax.swing.JLabel();
@@ -414,8 +414,9 @@ DefaultTableModel modelo;
                 nombre = ordenado[h][2];
             }
             // El filtro de proveedor se aplica si el campo tiene texto.
-            if(!codigo_proveedor.getText().trim().isEmpty()){
-                 if(codigo_proveedor.getText().trim().equals(String.valueOf(proveedor))){
+            // El filtro de proveedor se aplica si hay uno elegido en la lista.
+            if(Vistas.Proveedores.idDeCombo(codigo_proveedor) != 0){
+                 if(Vistas.Proveedores.idDeCombo(codigo_proveedor) == proveedor){
                   String []info=new String[8];
                   info[0] = ordenado[h][0];
                   info[1] = ordenado[h][1];
@@ -423,7 +424,7 @@ DefaultTableModel modelo;
                   info[3] = ordenado[h][3];
                   info[4] = String.valueOf(operacion);
                   info[5] = ordenado[h][5];
-                  info[6] = String.valueOf(proveedor);
+                  info[6] = Vistas.Proveedores.nombreDeId(proveedor);
                   info[7] = ordenado[h][6];
                   modelo.addRow(info);  
                 }
@@ -435,7 +436,7 @@ DefaultTableModel modelo;
                   info[3] = ordenado[h][3];
                   info[4] = String.valueOf(operacion);
                   info[5] = ordenado[h][5];
-                  info[6] = String.valueOf(proveedor);
+                  info[6] = Vistas.Proveedores.nombreDeId(proveedor);
                   info[7] = ordenado[h][6];
                   modelo.addRow(info);  
             }
@@ -598,7 +599,7 @@ DefaultTableModel modelo;
         return p;
     }
 
-    private javax.swing.JPanel filaCampo(String etiqueta, javax.swing.JTextField campo) {
+    private javax.swing.JPanel filaCampo(String etiqueta, java.awt.Component campo) {
         javax.swing.JPanel p = new javax.swing.JPanel();
         p.setLayout(new java.awt.BorderLayout(10, 0));
         p.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
@@ -663,7 +664,8 @@ DefaultTableModel modelo;
     private String textoFiltros() {
         StringBuilder sb = new StringBuilder();
         agregarFiltro(sb, "Producto", codigo_producto.getText());
-        agregarFiltro(sb, "Proveedor", codigo_proveedor.getText());
+        agregarFiltro(sb, "Proveedor", Vistas.Proveedores.nombreDeId(
+                Vistas.Proveedores.idDeCombo(codigo_proveedor)));
         agregarFiltro(sb, "Usuario", codigo_usuario.getText());
         agregarFiltro(sb, "Folio", codigo_folio.getText());
         if (jCheckBox_FECHA.isSelected()) {
@@ -764,7 +766,7 @@ public void cambioProducto(String codigo) {
     private javax.swing.JTextField codigo_producto;
     /** Campo del filtro por folio; se crea en redisenarPanel(). */
     private javax.swing.JTextField codigo_folio = new javax.swing.JTextField();
-    private javax.swing.JTextField codigo_proveedor;
+    private javax.swing.JComboBox<String> codigo_proveedor;
     private javax.swing.JTextField codigo_usuario;
     private javax.swing.JTable inventario;
     private javax.swing.JButton jButton1;
