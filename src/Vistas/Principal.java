@@ -230,7 +230,7 @@ public class Principal extends javax.swing.JFrame {
         VentanaPrincipal.add(formEMP);
         
         formEMP.pack();
-        formEMP.oculto2.setText(oculto.getText());
+        formEMP.setUsuario(oculto.getText());
 
         formEMP.setVisible(true);
         try {
