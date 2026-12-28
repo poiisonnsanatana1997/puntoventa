@@ -37,6 +37,8 @@ public class corte extends javax.swing.JInternalFrame {
     /** Agrupa las lineas por producto en vez de listarlas una por una. */
     private javax.swing.JCheckBox checkAgrupar = new javax.swing.JCheckBox("Agrupar por producto");
     private javax.swing.JButton botonReimprimir = new javax.swing.JButton("Reimprimir ticket");
+    /** Abre el arqueo de caja del turno del usuario de la sesion. */
+    private javax.swing.JButton botonArqueo = new javax.swing.JButton("Arqueo de caja");
     /** Fin del periodo del corte (como en Inventario). */
 
     @SuppressWarnings("unchecked")
@@ -196,6 +198,13 @@ public class corte extends javax.swing.JInternalFrame {
         botonReimprimir.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         botonReimprimir.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 38));
         izq.add(botonReimprimir);
+        izq.add(javax.swing.Box.createVerticalStrut(8));
+
+        botonArqueo.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 13));
+        botonArqueo.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        botonArqueo.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 40));
+        botonArqueo.addActionListener(e -> abrirArqueo());
+        izq.add(botonArqueo);
         izq.add(javax.swing.Box.createVerticalGlue());
 
         raiz.add(izq, BorderLayout.WEST);
@@ -342,6 +351,31 @@ public class corte extends javax.swing.JInternalFrame {
         java.text.DecimalFormat df = new java.text.DecimalFormat("$#,##0.00");
         df.setRoundingMode(java.math.RoundingMode.HALF_UP);
         return df.format(valor);
+    }
+
+    /** Abre el arqueo de caja del turno de hoy del usuario de la sesion. */
+    private void abrirArqueo() {
+        // Un JInternalFrame tiene que agregarse al JDesktopPane, no al JFrame:
+        // SwingUtilities.getWindowAncestor() devuelve el JFrame y ahi no se ve.
+        java.awt.Container destino = getParent();
+        while (destino != null && !(destino instanceof javax.swing.JDesktopPane)) {
+            destino = destino.getParent();
+        }
+        if (destino == null) {
+            JOptionPane.showMessageDialog(this,
+                    "No se encontro el escritorio donde abrir el arqueo",
+                    "Arqueo de caja", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        ArqueoCaja arqueo = new ArqueoCaja(oculto2.getText());
+        destino.add(arqueo);
+        arqueo.setVisible(true);
+        try {
+            arqueo.setMaximum(true);
+        } catch (java.beans.PropertyVetoException ex) {
+            java.util.logging.Logger.getLogger(corte.class.getName())
+                    .log(java.util.logging.Level.SEVERE, null, ex);
+        }
     }
 
     private void abrirReimpresion() {
