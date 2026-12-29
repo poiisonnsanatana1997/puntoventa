@@ -12,10 +12,16 @@
 package Vistas;
 
 import Conexion.conexion;
+// En el paquete Vistas ya hay una CLASE llamada Inventario (el JInternalFrame),
+// asi que las clases del paquete Inventario se importan una por una.
+import Inventario.ArqueoRegistro;
+import Inventario.imprimirarqueo;
 import java.awt.BorderLayout;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JOptionPane;
@@ -40,6 +46,24 @@ public class corte extends javax.swing.JInternalFrame {
     /** Abre el arqueo de caja del turno del usuario de la sesion. */
     private javax.swing.JButton botonArqueo = new javax.swing.JButton("Arqueo de caja");
     /** Fin del periodo del corte (como en Inventario). */
+
+    // ---- Pestana de arqueos ----
+    /** Tabla con el arqueo del usuario de la sesion (solo el suyo). */
+    private final DefaultTableModel modeloArqueos = new DefaultTableModel(
+            new Object[]{"Hora", "Vendiste", "Efectivo", "Tarjeta", "Retiro",
+                         "Hay en caja", "Diferencia", "Estado"}, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final javax.swing.JTable tablaArqueos = new javax.swing.JTable(modeloArqueos);
+    /** Registra el arqueo del dia o abre el existente para corregirlo. */
+    private final javax.swing.JButton botonArqueoDelDia = new javax.swing.JButton("Registrar arqueo");
+    /** Reimprime el comprobante del arqueo seleccionado. */
+    private final javax.swing.JButton botonImprimirArqueo = new javax.swing.JButton("Imprimir comprobante");
+    /** Arqueos cargados del usuario para el dia del corte. */
+    private final List<ArqueoRegistro.Registro> arqueos = new ArrayList<>();
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -208,7 +232,7 @@ public class corte extends javax.swing.JInternalFrame {
         izq.add(javax.swing.Box.createVerticalGlue());
 
         raiz.add(izq, BorderLayout.WEST);
-        raiz.add(jScrollPane1, BorderLayout.CENTER);
+        raiz.add(pestanas(), BorderLayout.CENTER);
 
         // El content pane usaba GroupLayout; hay que cambiarlo explicitamente
         // o el panel nuevo no se dibuja (mismo caso que Inventario con jPanel1).
@@ -353,29 +377,129 @@ public class corte extends javax.swing.JInternalFrame {
         return df.format(valor);
     }
 
-    /** Abre el arqueo de caja del turno de hoy del usuario de la sesion. */
-    private void abrirArqueo() {
-        // Un JInternalFrame tiene que agregarse al JDesktopPane, no al JFrame:
-        // SwingUtilities.getWindowAncestor() devuelve el JFrame y ahi no se ve.
-        java.awt.Container destino = getParent();
-        while (destino != null && !(destino instanceof javax.swing.JDesktopPane)) {
-            destino = destino.getParent();
-        }
-        if (destino == null) {
-            JOptionPane.showMessageDialog(this,
-                    "No se encontro el escritorio donde abrir el arqueo",
-                    "Arqueo de caja", JOptionPane.ERROR_MESSAGE);
+    /**
+     * El resultado del corte se parte en dos pestanas: las ventas del dia y
+     * los arqueos del usuario de la sesion.
+     */
+    private javax.swing.JTabbedPane pestanas() {
+        javax.swing.JTabbedPane tabs = new javax.swing.JTabbedPane();
+        tabs.addTab("Ventas del día", jScrollPane1);
+        tabs.addTab("Arqueos", panelArqueos());
+        return tabs;
+    }
+
+    /** Panel de la pestana de arqueos: aviso, tabla y botones. */
+    private javax.swing.JPanel panelArqueos() {
+        javax.swing.JPanel p = new javax.swing.JPanel(new BorderLayout(10, 10));
+        p.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        javax.swing.JLabel aviso = new javax.swing.JLabel(
+                "Aquí solo se muestra tu arqueo (un arqueo por día). "
+                + "Si ya existe, el botón lo abre para corregirlo.");
+        aviso.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 13));
+        aviso.setForeground(new java.awt.Color(90, 90, 90));
+        p.add(aviso, BorderLayout.NORTH);
+
+        tablaArqueos.setRowHeight(26);
+        tablaArqueos.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(tablaArqueos);
+        p.add(scroll, BorderLayout.CENTER);
+
+        javax.swing.JPanel botones = new javax.swing.JPanel(
+                new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        botonArqueoDelDia.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 13));
+        botonArqueoDelDia.addActionListener(e -> abrirArqueo());
+        botonImprimirArqueo.addActionListener(e -> imprimirArqueoSeleccionado());
+        botonImprimirArqueo.setEnabled(false);
+        botones.add(botonArqueoDelDia);
+        botones.add(botonImprimirArqueo);
+        p.add(botones, BorderLayout.SOUTH);
+        return p;
+    }
+
+    /**
+     * Carga el arqueo del usuario de la sesion para el dia del corte.
+     *
+     * Cada cajero solo ve el suyo: la consulta siempre filtra por el usuario
+     * de la sesion.
+     */
+    private void cargarArqueos() {
+        modeloArqueos.setRowCount(0);
+        arqueos.clear();
+        botonImprimirArqueo.setEnabled(false);
+        String usuario = oculto2.getText().trim();
+        LocalDate dia = diaSeleccionado();
+        if (usuario.isEmpty() || dia == null) {
+            botonArqueoDelDia.setText("Registrar arqueo");
             return;
         }
-        ArqueoCaja arqueo = new ArqueoCaja(oculto2.getText());
-        destino.add(arqueo);
-        arqueo.setVisible(true);
         try {
-            arqueo.setMaximum(true);
-        } catch (java.beans.PropertyVetoException ex) {
-            java.util.logging.Logger.getLogger(corte.class.getName())
-                    .log(java.util.logging.Level.SEVERE, null, ex);
+            for (ArqueoRegistro.Registro r : ArqueoRegistro.listar(usuario, dia)) {
+                arqueos.add(r);
+                modeloArqueos.addRow(new Object[]{
+                    r.fecha == null ? "" : r.fecha.format(DateTimeFormatter.ofPattern("HH:mm:ss")),
+                    formatoMoneda((float) r.ventasTurno),
+                    formatoMoneda((float) r.efectivo),
+                    formatoMoneda((float) r.tarjeta),
+                    formatoMoneda((float) r.retiro),
+                    formatoMoneda((float) r.totalContado),
+                    formatoMoneda((float) r.diferencia),
+                    textoEstado(r.diferencia)});
+            }
+            botonArqueoDelDia.setText(arqueos.isEmpty() ? "Registrar arqueo" : "Editar arqueo");
+            botonImprimirArqueo.setEnabled(!arqueos.isEmpty());
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                    "Error al leer los arqueos:\n" + e.getMessage(),
+                    "Corte", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    /** Estado del cuadre: Cuadra / Falta $x / Sobran $x. */
+    private String textoEstado(double diferencia) {
+        if (Math.abs(diferencia) < 0.005) {
+            return "Cuadra";
+        }
+        return diferencia < 0
+                ? "Falta " + formatoMoneda((float) -diferencia)
+                : "Sobran " + formatoMoneda((float) diferencia);
+    }
+
+    /** Dia seleccionado en el control de fecha (yyyy-MM-dd). */
+    private LocalDate diaSeleccionado() {
+        String texto = ((javax.swing.JTextField) dateEditor(Primero)).getText();
+        if (texto == null || texto.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(texto.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Abre el dialogo de arqueo: nuevo, o el existente para corregirlo. */
+    private void abrirArqueo() {
+        java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        String usuario = oculto2.getText().trim();
+        LocalDate dia = diaSeleccionado();
+        if (dia == null) {
+            dia = LocalDate.now();
+        }
+        ArqueoCaja dialogo = new ArqueoCaja(owner, usuario, dia);
+        dialogo.setVisible(true);
+        cargarArqueos();
+    }
+
+    /** Reimprime el comprobante del arqueo seleccionado. */
+    private void imprimirArqueoSeleccionado() {
+        int fila = tablaArqueos.getSelectedRow();
+        if (fila < 0 || fila >= arqueos.size()) {
+            JOptionPane.showMessageDialog(this, "Selecciona un arqueo de la lista",
+                    "Imprimir comprobante", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        imprimirarqueo.imprimirRegistro(arqueos.get(fila), nombreUsuario(), "*** REIMPRESION ***");
     }
 
     private void abrirReimpresion() {
@@ -464,6 +588,7 @@ public class corte extends javax.swing.JInternalFrame {
 
         this.total.setText(formatoMoneda(SumarTabla()));
         this.utilidad.setText(formatoMoneda(SumarUtilidad(filas)));
+        cargarArqueos();
     }//GEN-LAST:event_jButton1ActionPerformed
 
     /**
@@ -533,6 +658,7 @@ public class corte extends javax.swing.JInternalFrame {
         // Principal asigna el usuario despues de crear el corte, asi que el
         // nombre se resuelve aqui y no en el constructor.
         etiquetaUsuario.setText(nombreUsuario());
+        cargarArqueos();
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

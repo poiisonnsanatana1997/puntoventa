@@ -1,8 +1,17 @@
 /*
  * Arqueo de caja (corte de caja chica).
  *
- * El turno es el dia natural en que se hace el arqueo, del usuario que tiene
- * la sesion iniciada: desde las 00:00:00 de hoy hasta el momento del conteo.
+ * Se muestra como DIALOGO modal, con el mismo esqueleto que la reimpresion
+ * de ticket (Ventas.DialogoReimpresion): panel de arriba con los datos del
+ * arqueo, bloque central con la captura y la vista previa del comprobante, y
+ * botones abajo a la derecha.
+ *
+ * El turno es el dia natural del arqueo, del usuario que tiene la sesion
+ * iniciada: desde las 00:00:00 de ese dia hasta el momento del conteo.
+ *
+ * Solo hay UN arqueo por dia y por usuario: si ya existe, el formulario se
+ * abre con los datos guardados y el boton dice "Actualizar". Cada usuario
+ * solo ve y modifica el suyo.
  *
  * La pantalla es deliberadamente simple. Cuatro campos y un resultado:
  *
@@ -10,30 +19,23 @@
  *     Monedas   ┘--> Efectivo en la caja  ┐
  *     Tarjeta  --------------------------┴--> Hay en la caja
  *
- *     Vendiste hoy (del turno)  -  Retiro  =  Deberia haber en la caja
+ *     Vendiste en el turno  -  Retiro  =  Deberia haber en la caja
  *
  *     Diferencia = Hay - Deberia
  *
  * El conteo de efectivo es por TOTALES (no por denominacion): total de
  * billetes y total de monedas.
- *
- * No se agrega medio de pago a la tabla ventas: el cuadre es contra el total
- * vendido del turno.
  */
 package Vistas;
 
-import Conexion.conexion;
-// En el paquete Vistas ya hay una CLASE llamada Inventario (el JInternalFrame),
-// asi que hay que importar el ticket a mano para no resolver al paquete.
+import Inventario.ArqueoRegistro;
 import Inventario.imprimirarqueo;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.awt.Window;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -42,215 +44,238 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-public class ArqueoCaja extends javax.swing.JInternalFrame {
+public class ArqueoCaja extends JDialog {
 
-    /** Formato de ventas.fecha (varchar). */
+    /** Formato de las fechas de la base (mismo que ventas.fecha). */
     private static final DateTimeFormatter FORMATO_VENTAS =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    /** Formato de fecha del ticket. */
+    private static final DateTimeFormatter FORMATO_TICKET =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
-    /** Usuario con la sesion iniciada (el del corte). */
-    private String idUsuario;
+    /** Usuario con la sesion iniciada (el Dueño del arqueo). */
+    private final String idUsuario;
+    /** Dia al que corresponde el arqueo. */
+    private final LocalDate dia;
+
+    /** true si ya habia un arqueo guardado de ese dia: se edita, no se crea. */
+    private boolean esEdicion;
+    /** Datos del registro guardado (si esEdicion). */
+    private ArqueoRegistro.Registro registro;
 
     // ---- los 4 campos ----
-    private javax.swing.JTextField campoBilletes = new javax.swing.JTextField();
-    private javax.swing.JTextField campoMonedas = new javax.swing.JTextField();
-    private javax.swing.JTextField campoTarjeta = new javax.swing.JTextField();
-    private javax.swing.JTextField campoRetiro = new javax.swing.JTextField();
+    private final JTextField campoBilletes = new JTextField();
+    private final JTextField campoMonedas = new JTextField();
+    private final JTextField campoTarjeta = new JTextField();
+    private final JTextField campoRetiro = new JTextField();
 
-    // ---- resultados ----
-    private javax.swing.JLabel etiquetaVendiste = new javax.swing.JLabel("$0.00");
-    private javax.swing.JLabel etiquetaEfectivo = new javax.swing.JLabel("$0.00");
-    private javax.swing.JLabel etiquetaDeberia = new javax.swing.JLabel("$0.00");
-    private javax.swing.JLabel etiquetaHay = new javax.swing.JLabel("$0.00");
-    private javax.swing.JLabel etiquetaDiferencia = new javax.swing.JLabel("$0.00");
-    private javax.swing.JLabel etiquetaEstado = new javax.swing.JLabel("");
+    // ---- resultado ----
+    private final JLabel etiquetaEstado = new JLabel(" ");
+    private final JTextArea vistaPrevia = new JTextArea();
 
     private double ventasTurno;
 
-    public ArqueoCaja(String idUsuario) {
+    public ArqueoCaja(Window owner, String idUsuario, LocalDate dia) {
+        super(owner, "Arqueo de caja", ModalityType.APPLICATION_MODAL);
         this.idUsuario = idUsuario == null ? "" : idUsuario.trim();
-        armarPanel();
+        this.dia = dia == null ? LocalDate.now() : dia;
+        cargarRegistro();
         cargarVentasDelTurno();
+        construir();
+        if (esEdicion) {
+            llenarCampos();
+        }
         recalcular();
+    }
+
+    // =====================================================================
+    // Datos
+    // =====================================================================
+
+    /** Busca si ya hay un arqueo de este usuario para este dia. */
+    private void cargarRegistro() {
+        try {
+            registro = ArqueoRegistro.buscar(idUsuario, dia);
+            esEdicion = registro != null;
+        } catch (Exception e) {
+            registro = null;
+            esEdicion = false;
+            JOptionPane.showMessageDialog(this,
+                    "No se pudo revisar si ya habia un arqueo guardado:\n" + e.getMessage(),
+                    "Arqueo de caja", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Total vendido por el usuario en el dia, hasta el momento del conteo. */
+    private void cargarVentasDelTurno() {
+        LocalDateTime hasta = LocalDateTime.now();
+        if (dia.isBefore(LocalDate.now())) {
+            // Dia pasado: el turno cierra al final de ese dia.
+            hasta = dia.plusDays(1).atStartOfDay().minusSeconds(1);
+        }
+        try {
+            ventasTurno = ArqueoRegistro.ventasDelDia(idUsuario, dia, hasta);
+        } catch (Exception e) {
+            ventasTurno = 0;
+            JOptionPane.showMessageDialog(this,
+                    "Error al leer las ventas del turno:\n" + e.getMessage(),
+                    "Arqueo de caja", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     // =====================================================================
     // Armado
     // =====================================================================
 
-    private void armarPanel() {
-        // GridBagLayout para que el formulario quede centrado con su tamano
-        // propio: con BorderLayout.CENTER se estiraba a todo el ancho del
-        // escritorio y los importes se iam al borde derecho, fuera de vista.
-        javax.swing.JPanel raiz = new javax.swing.JPanel(new java.awt.GridBagLayout());
-        javax.swing.JPanel centro = new javax.swing.JPanel();
+    private void construir() {
+        setLayout(new BorderLayout(10, 10));
+        ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+
+        // ---- Encabezado ----
+        add(encabezado(), BorderLayout.NORTH);
+
+        // ---- Captura + vista previa ----
+        JPanel centro = new JPanel();
         centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
-        centro.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
-        // Solo se limita el ANCHO. Si se fija el preferred size con alto 0 el
-        // panel queda con 0 de alto y no se pinta nada.
-        centro.setMaximumSize(new Dimension(440, Integer.MAX_VALUE));
-
-        javax.swing.JLabel titulo = new javax.swing.JLabel("Arqueo de caja");
-        titulo.setFont(new Font("SansSerif", Font.BOLD, 18));
-        titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        centro.add(titulo);
-        centro.add(Box.createVerticalStrut(16));
-
-        // ---- Lo que vendiste ----
-        centro.add(fila("Vendiste hoy", etiquetaVendiste));
-        centro.add(Box.createVerticalStrut(18));
-
-        // ---- Lo que hay en la caja ----
-        centro.add(rotulo("EFECTIVO EN LA CAJA"));
-        centro.add(fila("Billetes", campoBilletes));
-        centro.add(fila("Monedas", campoMonedas));
-        separador(centro);
-        centro.add(fila("Efectivo", etiquetaEfectivo));
-        centro.add(Box.createVerticalStrut(14));
-
-        // ---- Tarjeta y retiro ----
-        centro.add(rotulo("TARJETA"));
-        centro.add(fila("Cobrado con tarjeta", campoTarjeta));
-        centro.add(Box.createVerticalStrut(14));
-
-        centro.add(fila("Sacaste de la caja", campoRetiro));
-        centro.add(Box.createVerticalStrut(18));
-
-        // ---- El resultado ----
-        separador(centro);
-        centro.add(Box.createVerticalStrut(8));
-        centro.add(fila("Debería haber en la caja", etiquetaDeberia));
-        centro.add(fila("Hay en la caja", etiquetaHay));
-        centro.add(Box.createVerticalStrut(6));
-        centro.add(fila("Diferencia", etiquetaDiferencia));
-        etiquetaEstado.setFont(new Font("SansSerif", Font.BOLD, 14));
-        etiquetaEstado.setAlignmentX(Component.LEFT_ALIGNMENT);
-        centro.add(etiquetaEstado);
-        centro.add(Box.createVerticalGlue());
+        centro.add(formulario());
+        centro.add(Box.createVerticalStrut(10));
+        centro.add(previa());
+        add(centro, BorderLayout.CENTER);
 
         // ---- Botones ----
-        javax.swing.JPanel botones = new javax.swing.JPanel();
-        botones.setLayout(new BoxLayout(botones, BoxLayout.X_AXIS));
-        botones.setAlignmentX(Component.LEFT_ALIGNMENT);
-        javax.swing.JButton guardar = new javax.swing.JButton("Guardar arqueo");
-        guardar.setFont(new Font("SansSerif", Font.BOLD, 14));
-        guardar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        javax.swing.JButton imprimir = new javax.swing.JButton("Imprimir");
-        imprimir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        javax.swing.JButton cerrar = new javax.swing.JButton("Cerrar");
-        cerrar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        botones.add(guardar);
-        botones.add(Box.createHorizontalStrut(6));
-        botones.add(imprimir);
-        botones.add(Box.createHorizontalStrut(6));
-        botones.add(cerrar);
-        centro.add(botones);
+        JPanel abajo = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        abajo.add(botonCerrar);
+        abajo.add(botonImprimir);
+        abajo.add(botonGuardar);
+        add(abajo, BorderLayout.SOUTH);
 
-        guardar.addActionListener(e -> guardar());
-        imprimir.addActionListener(e -> imprimirComprobante());
-        cerrar.addActionListener(e -> dispose());
+        prepararBotones();
+        escucharCambios();
 
-        java.awt.GridBagConstraints gbc = new java.awt.GridBagConstraints();
-        gbc.anchor = java.awt.GridBagConstraints.CENTER;
-        raiz.add(centro, gbc);
+        pack();
+        setLocationRelativeTo(getOwner());
+    }
 
-        getContentPane().removeAll();
-        getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(raiz, BorderLayout.CENTER);
-        getContentPane().revalidate();
-        getContentPane().repaint();
+    private JPanel encabezado() {
+        JPanel p = new JPanel(new BorderLayout(10, 0));
 
-        // Recalcular en vivo con cada cambio
-        DocumentListener listener = new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { recalcular(); }
-            public void removeUpdate(DocumentEvent e) { recalcular(); }
-            public void changedUpdate(DocumentEvent e) { recalcular(); }
-        };
-        for (javax.swing.JTextField c : new javax.swing.JTextField[]{
-                campoBilletes, campoMonedas, campoTarjeta, campoRetiro}) {
-            c.getDocument().addDocumentListener(listener);
-        }
+        JPanel textos = new JPanel();
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+        JLabel titulo = new JLabel("Arqueo de caja");
+        titulo.setFont(new Font("SansSerif", Font.BOLD, 18));
+        textos.add(titulo);
+
+        JLabel sub = new JLabel(esEdicion
+                ? "Ya existe un arqueo de este dia: estas modificando el registro"
+                : "Primer arqueo de este dia: se registrara al guardar");
+        sub.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        sub.setForeground(new Color(110, 110, 110));
+        textos.add(sub);
+        p.add(textos, BorderLayout.CENTER);
+
+        JLabel quien = new JLabel(dia.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                + "  ·  " + nombreUsuario());
+        quien.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        p.add(quien, BorderLayout.EAST);
+        return p;
+    }
+
+    /** Formulario de captura: los 4 campos y el estado del cuadre. */
+    private JPanel formulario() {
+        JPanel p = new JPanel();
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder("Conteo"),
+                BorderFactory.createEmptyBorder(8, 10, 10, 10)));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        p.add(fila("Vendiste en el turno", etiquetaMoneda(ventasTurno)));
+        p.add(Box.createVerticalStrut(10));
+
+        p.add(fila("Billetes", campoBilletes));
+        p.add(fila("Monedas", campoMonedas));
+        p.add(fila("Cobrado con tarjeta", campoTarjeta));
+        p.add(fila("Sacaste de la caja", campoRetiro));
+        p.add(Box.createVerticalStrut(10));
+
+        etiquetaEstado.setFont(new Font("SansSerif", Font.BOLD, 14));
+        etiquetaEstado.setName("estado");
+        etiquetaEstado.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(etiquetaEstado);
+        return p;
+    }
+
+    /** Vista previa del comprobante, tal como va a salir en el ticket. */
+    private JScrollPane previa() {
+        vistaPrevia.setEditable(false);
+        vistaPrevia.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        vistaPrevia.setRows(24);
+        vistaPrevia.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+
+        JScrollPane scroll = new JScrollPane(vistaPrevia);
+        scroll.setPreferredSize(new Dimension(560, 330));
+        scroll.setBorder(BorderFactory.createTitledBorder("Vista previa del comprobante"));
+        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return scroll;
     }
 
     /** Una fila: etiqueta a la izquierda, valor o campo a la derecha. */
-    private javax.swing.JPanel fila(String etiqueta, java.awt.Component valor) {
-        javax.swing.JPanel p = new javax.swing.JPanel(new BorderLayout(10, 0));
+    private JPanel fila(String etiqueta, Component valor) {
+        JPanel p = new JPanel(new BorderLayout(10, 0));
         p.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
-        javax.swing.JLabel l = new javax.swing.JLabel(etiqueta);
-        l.setPreferredSize(new Dimension(170, 24));
+        JLabel l = new JLabel(etiqueta);
+        l.setPreferredSize(new Dimension(180, 24));
         p.add(l, BorderLayout.WEST);
-        if (valor instanceof javax.swing.JTextField) {
-            javax.swing.JTextField c = (javax.swing.JTextField) valor;
+        if (valor instanceof JTextField) {
+            JTextField c = (JTextField) valor;
             c.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-            c.setPreferredSize(new Dimension(130, 24));
-        } else if (valor instanceof javax.swing.JLabel) {
-            javax.swing.JLabel v = (javax.swing.JLabel) valor;
+            c.setPreferredSize(new Dimension(140, 24));
+        } else if (valor instanceof JLabel) {
+            JLabel v = (JLabel) valor;
             v.setFont(new Font("SansSerif", Font.BOLD, 14));
             v.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-            v.setPreferredSize(new Dimension(130, 24));
+            v.setPreferredSize(new Dimension(140, 24));
         }
         p.add(valor, BorderLayout.EAST);
         return p;
     }
 
-    private javax.swing.JLabel rotulo(String texto) {
-        javax.swing.JLabel l = new javax.swing.JLabel(texto);
-        l.setFont(new Font("SansSerif", Font.BOLD, 11));
-        l.setForeground(new Color(110, 110, 110));
-        l.setAlignmentX(Component.LEFT_ALIGNMENT);
-        l.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-        return l;
-    }
+    // =====================================================================
+    // Botones
+    // =====================================================================
 
-    private void separador(javax.swing.JPanel destino) {
-        javax.swing.JPanel sep = new javax.swing.JPanel();
-        sep.setLayout(new BoxLayout(sep, BoxLayout.X_AXIS));
-        sep.setAlignmentX(Component.LEFT_ALIGNMENT);
-        sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 6));
-        javax.swing.JSeparator s = new javax.swing.JSeparator();
-        s.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
-        sep.add(s);
-        destino.add(sep);
+    private final JButton botonGuardar = new JButton();
+    private final JButton botonImprimir = new JButton("Imprimir");
+    private final JButton botonCerrar = new JButton("Cerrar");
+
+    private void prepararBotones() {
+        botonGuardar.setText(esEdicion ? "Actualizar arqueo" : "Guardar arqueo");
+        botonGuardar.setFont(new Font("SansSerif", Font.BOLD, 14));
+        botonGuardar.addActionListener(e -> guardar());
+        botonImprimir.addActionListener(e -> imprimirComprobante());
+        botonCerrar.addActionListener(e -> dispose());
     }
 
     // =====================================================================
     // Calculo
     // =====================================================================
 
-    /** Total vendido hoy por el usuario de la sesion. */
-    private void cargarVentasDelTurno() {
-        ventasTurno = 0;
-        LocalDateTime desde = LocalDate.now().atStartOfDay();
-        LocalDateTime hasta = LocalDateTime.now();
-        try (Connection con = new conexion().conexion()) {
-            if (con == null) {
-                return;
-            }
-            try (PreparedStatement ps = con.prepareStatement(
-                    "SELECT COALESCE(SUM(total), 0) FROM ventas "
-                  + "WHERE id_usuario = ? AND fecha >= ? AND fecha <= ?")) {
-                ps.setString(1, idUsuario);
-                ps.setString(2, desde.format(FORMATO_VENTAS));
-                ps.setString(3, hasta.format(FORMATO_VENTAS));
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        ventasTurno = rs.getDouble(1);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this,
-                    "Error al leer las ventas del turno:\n" + e.getMessage(),
-                    "Arqueo de caja", JOptionPane.ERROR_MESSAGE);
-        }
+    private void llenarCampos() {
+        campoBilletes.setText(String.valueOf(registro.billetes));
+        campoMonedas.setText(String.valueOf(registro.monedas));
+        campoTarjeta.setText(String.valueOf(registro.tarjeta));
+        campoRetiro.setText(String.valueOf(registro.retiro));
     }
 
     private void recalcular() {
@@ -264,45 +289,198 @@ public class ArqueoCaja extends javax.swing.JInternalFrame {
         double hay = efectivo + tarjeta;
         double diferencia = hay - deberia;
 
-        // Nombres para poder localizar las etiquetas desde las pruebas.
-        etiquetaVendiste.setName("ventas");
-        etiquetaDeberia.setName("cuadrar");
-        etiquetaHay.setName("contado");
-        etiquetaDiferencia.setName("diferencia");
-        etiquetaEstado.setName("estado");
-        etiquetaEfectivo.setName("efectivo");
-
-        etiquetaVendiste.setText(moneda(ventasTurno));
-        etiquetaEfectivo.setText(moneda(efectivo));
-        etiquetaDeberia.setText(moneda(deberia));
-        etiquetaHay.setText(moneda(hay));
-        etiquetaDiferencia.setText(moneda(diferencia));
-
+        etiquetaEstado.setText("Diferencia: " + moneda(diferencia) + "   ·   " + estado(diferencia));
         if (Math.abs(diferencia) < 0.005) {
-            etiquetaEstado.setText("✓ Cuadra");
             etiquetaEstado.setForeground(new Color(0, 130, 0));
-            etiquetaDiferencia.setForeground(new Color(0, 130, 0));
-        } else if (diferencia < 0) {
-            etiquetaEstado.setText("Falta " + moneda(-diferencia));
-            etiquetaEstado.setForeground(new Color(190, 0, 0));
-            etiquetaDiferencia.setForeground(new Color(190, 0, 0));
         } else {
-            etiquetaEstado.setText("Sobran " + moneda(diferencia));
             etiquetaEstado.setForeground(new Color(190, 0, 0));
-            etiquetaDiferencia.setForeground(new Color(190, 0, 0));
+        }
+        vistaPrevia.setText(armarVistaPrevia(billetes, monedas, efectivo, tarjeta, retiro,
+                deberia, hay, diferencia));
+        vistaPrevia.setCaretPosition(0);
+    }
+
+    private String estado(double diferencia) {
+        if (Math.abs(diferencia) < 0.005) {
+            return "✓ Cuadra";
+        }
+        return diferencia < 0 ? "Falta " + moneda(-diferencia) : "Sobran " + moneda(diferencia);
+    }
+
+    /** Arma el texto del comprobante, igual que el ticket impreso. */
+    private String armarVistaPrevia(double billetes, double monedas, double efectivo,
+            double tarjeta, double retiro, double deberia, double hay, double diferencia) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("********************************\n");
+        sb.append(pad(Config.TicketConfig.getNombre())).append("\n");
+        sb.append("********************************\n");
+        sb.append("--------------------------------\n");
+        sb.append("COMPROBANTE DE CORTE DE CAJA\n");
+        sb.append("Cajero: ").append(nombreUsuario()).append("\n");
+        sb.append(LocalDateTime.now().format(FORMATO_TICKET)).append("\n");
+        sb.append("--------------------------------\n");
+        sb.append(importe(etiquetaVentas(), ventasTurno)).append("\n");
+        sb.append(importe("  Billetes", billetes)).append("\n");
+        sb.append(importe("  Monedas", monedas)).append("\n");
+        sb.append(importe("  Efectivo en la caja", efectivo)).append("\n");
+        sb.append(importe("Cobrado con tarjeta", tarjeta)).append("\n");
+        sb.append(importe("Sacaste de la caja", retiro)).append("\n");
+        sb.append("--------------------------------\n");
+        sb.append(importe("Deberia haber", deberia)).append("\n");
+        sb.append(importe("Hay en la caja", hay)).append("\n");
+        sb.append(importe("Diferencia", diferencia)).append("\n");
+        sb.append(estadoSinIcono(diferencia)).append("\n");
+        sb.append("--------------------------------\n");
+        sb.append("********************************\n");
+        sb.append("      GRACIAS POR VISITAR       \n");
+        sb.append("********************************");
+        return sb.toString();
+    }
+
+    /** "Etiqueta" a la izquierda e importe a la derecha, como en el ticket. */
+    private String importe(String etiqueta, double valor) {
+        return String.format("%-22s%16s", etiqueta, moneda(valor));
+    }
+
+    private String pad(String texto) {
+        if (texto.length() >= 32) {
+            return texto;
+        }
+        int espacios = (32 - texto.length()) / 2;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < espacios; i++) {
+            sb.append(' ');
+        }
+        sb.append(texto);
+        return sb.toString();
+    }
+
+    private String etiquetaVentas() {
+        if (dia.equals(LocalDate.now())) {
+            return "Vendiste hoy";
+        }
+        return "Vendiste " + dia.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
+    private String estadoSinIcono(double diferencia) {
+        if (Math.abs(diferencia) < 0.005) {
+            return "Cuadra";
+        }
+        return diferencia < 0 ? "Falta " + moneda(-diferencia) : "Sobran " + moneda(diferencia);
+    }
+
+    /** Recalcular en vivo con cada cambio. */
+    private void escucharCambios() {
+        DocumentListener listener = new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { recalcular(); }
+            public void removeUpdate(DocumentEvent e) { recalcular(); }
+            public void changedUpdate(DocumentEvent e) { recalcular(); }
+        };
+        for (JTextField c : new JTextField[]{campoBilletes, campoMonedas, campoTarjeta, campoRetiro}) {
+            c.getDocument().addDocumentListener(listener);
         }
     }
 
+    // =====================================================================
+    // Guardado e impresion
+    // =====================================================================
+
+    private void guardar() {
+        double billetes = valor(campoBilletes);
+        double monedas = valor(campoMonedas);
+        double efectivo = billetes + monedas;
+        double tarjeta = valor(campoTarjeta);
+        double retiro = valor(campoRetiro);
+        double deberia = ventasTurno - retiro;
+        double hay = efectivo + tarjeta;
+        double diferencia = hay - deberia;
+
+        if (efectivo == 0 && tarjeta == 0) {
+            JOptionPane.showMessageDialog(this,
+                    "Captura al menos el total de billetes o el de monedas",
+                    "Arqueo de caja", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        ArqueoRegistro.Registro r = new ArqueoRegistro.Registro();
+        r.idUsuario = idUsuario;
+        r.dia = dia;
+        r.fecha = LocalDateTime.now();
+        r.ventasTurno = ventasTurno;
+        r.fondoInicial = 0;
+        r.retiro = retiro;
+        r.billetes = billetes;
+        r.monedas = monedas;
+        r.efectivo = efectivo;
+        r.tarjeta = tarjeta;
+        r.totalContado = hay;
+        r.diferencia = diferencia;
+
+        try {
+            ArqueoRegistro.guardar(r);
+            JOptionPane.showMessageDialog(this,
+                    Math.abs(diferencia) < 0.005
+                        ? "Arqueo guardado. La caja CUADRA."
+                        : "Arqueo guardado con diferencia de " + moneda(diferencia) + ".",
+                    "Arqueo de caja", JOptionPane.INFORMATION_MESSAGE);
+            dispose();
+        } catch (Exception e) {
+            String extra = "";
+            String msg = e.getMessage() == null ? "" : e.getMessage();
+            if (msg.contains("dia") || msg.contains("Duplicate entry")) {
+                extra = "\n\nFalta ejecutar la actualizacion de la tabla. "
+                        + "Corre docs/sql/crear_caja.sql en la base de datos.";
+            }
+            JOptionPane.showMessageDialog(this,
+                    "Error al guardar el arqueo:\n" + msg + extra,
+                    "Arqueo de caja", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Imprime el comprobante con lo que hay en el formulario. */
+    private void imprimirComprobante() {
+        double billetes = valor(campoBilletes);
+        double monedas = valor(campoMonedas);
+        double efectivo = billetes + monedas;
+        double tarjeta = valor(campoTarjeta);
+        double retiro = valor(campoRetiro);
+        double deberia = ventasTurno - retiro;
+        double hay = efectivo + tarjeta;
+        double diferencia = hay - deberia;
+
+        imprimirarqueo t = new imprimirarqueo();
+        t.usuario = nombreUsuario();
+        t.fechaHora = LocalDateTime.now();
+        t.etiquetaVentas = etiquetaVentas();
+        t.vendiste = ventasTurno;
+        t.billetes = billetes;
+        t.monedas = monedas;
+        t.efectivo = efectivo;
+        t.tarjeta = tarjeta;
+        t.retiro = retiro;
+        t.deberia = deberia;
+        t.hay = hay;
+        t.diferencia = diferencia;
+        t.imprimir();
+    }
+
+    // =====================================================================
+    // Utilidades
+    // =====================================================================
+
     /** Nombre del usuario con la sesion iniciada. */
     private String nombreUsuario() {
-        try (Connection con = new conexion().conexion()) {
+        if (idUsuario.isEmpty()) {
+            return "";
+        }
+        try (java.sql.Connection con = new Conexion.conexion().conexion()) {
             if (con == null) {
                 return idUsuario;
             }
-            try (PreparedStatement ps = con.prepareStatement(
+            try (java.sql.PreparedStatement ps = con.prepareStatement(
                     "SELECT Nombre FROM usuario WHERE id_usuario = ?")) {
                 ps.setString(1, idUsuario);
-                try (ResultSet rs = ps.executeQuery()) {
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         return rs.getString(1);
                     }
@@ -314,7 +492,7 @@ public class ArqueoCaja extends javax.swing.JInternalFrame {
     }
 
     /** Lee un importe del campo: acepta "1250", "$1,250.00", "1,250.50". */
-    static double valor(javax.swing.JTextField campo) {
+    static double valor(JTextField campo) {
         if (campo == null) {
             return 0d;
         }
@@ -335,94 +513,10 @@ public class ArqueoCaja extends javax.swing.JInternalFrame {
         return df.format(v);
     }
 
-    // =====================================================================
-    // Impresion del comprobante
-    // =====================================================================
-
-    /**
-     * Imprime el ticket de comprobante del arqueo con los valores que hay en
-     * este momento (sin guardar).
-     */
-    private void imprimirComprobante() {
-        double billetes = valor(campoBilletes);
-        double monedas = valor(campoMonedas);
-        double efectivo = billetes + monedas;
-        double tarjeta = valor(campoTarjeta);
-        double retiro = valor(campoRetiro);
-        double deberia = ventasTurno - retiro;
-        double hay = efectivo + tarjeta;
-        double diferencia = hay - deberia;
-
-        imprimirarqueo t = new imprimirarqueo();
-        t.usuario = nombreUsuario();
-        t.fechaHora = java.time.LocalDateTime.now();
-        t.vendiste = ventasTurno;
-        t.billetes = billetes;
-        t.monedas = monedas;
-        t.efectivo = efectivo;
-        t.tarjeta = tarjeta;
-        t.retiro = retiro;
-        t.deberia = deberia;
-        t.hay = hay;
-        t.diferencia = diferencia;
-        t.imprimir();
-    }
-
-    // =====================================================================
-    // Guardado
-    // =====================================================================
-
-    private void guardar() {
-        double billetes = valor(campoBilletes);
-        double monedas = valor(campoMonedas);
-        double efectivo = billetes + monedas;
-        double tarjeta = valor(campoTarjeta);
-        double retiro = valor(campoRetiro);
-        double deberia = ventasTurno - retiro;
-        double hay = efectivo + tarjeta;
-        double diferencia = hay - deberia;
-
-        if (efectivo == 0 && tarjeta == 0) {
-            JOptionPane.showMessageDialog(this,
-                    "Captura al menos el total de billetes o el de monedas",
-                    "Arqueo de caja", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        LocalDateTime desde = LocalDate.now().atStartOfDay();
-        LocalDateTime hasta = LocalDateTime.now();
-        String sql = "INSERT INTO cortes_caja(id_usuario,fecha,desde,hasta,ventas_turno,"
-                + "fondo_inicial,retiro,total_billetes,total_monedas,total_efectivo,"
-                + "total_tarjeta,total_contado,diferencia,observaciones,activo) "
-                + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)";
-        try (Connection con = new conexion().conexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, idUsuario);
-            ps.setString(2, hasta.format(FORMATO_VENTAS));
-            ps.setString(3, desde.format(FORMATO_VENTAS));
-            ps.setString(4, hasta.format(FORMATO_VENTAS));
-            ps.setDouble(5, ventasTurno);
-            ps.setDouble(6, 0);              // sin fondo inicial en esta version
-            ps.setDouble(7, retiro);
-            ps.setDouble(8, billetes);
-            ps.setDouble(9, monedas);
-            ps.setDouble(10, efectivo);
-            ps.setDouble(11, tarjeta);
-            ps.setDouble(12, hay);
-            ps.setDouble(13, diferencia);
-            ps.setString(14, "");
-            ps.executeUpdate();
-
-            JOptionPane.showMessageDialog(this,
-                    Math.abs(diferencia) < 0.005
-                        ? "Arqueo guardado. La caja CUADRA."
-                        : "Arqueo guardado con diferencia de " + moneda(diferencia) + ".",
-                    "Arqueo de caja", JOptionPane.INFORMATION_MESSAGE);
-            dispose();
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this,
-                    "Error al guardar el arqueo:\n" + e.getMessage(),
-                    "Arqueo de caja", JOptionPane.ERROR_MESSAGE);
-        }
+    /** Etiqueta fija con el importe (para el resultado del turno). */
+    private JLabel etiquetaMoneda(double valor) {
+        JLabel l = new JLabel(moneda(valor));
+        l.setName("ventas");
+        return l;
     }
 }

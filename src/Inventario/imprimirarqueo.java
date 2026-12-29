@@ -24,6 +24,7 @@ import java.awt.print.PrinterJob;
 import static java.awt.print.Printable.NO_SUCH_PAGE;
 import static java.awt.print.Printable.PAGE_EXISTS;
 import java.text.NumberFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -33,6 +34,8 @@ public class imprimirarqueo {
     /** Datos del arqueo que se imprimen. */
     public String usuario = "";
     public LocalDateTime fechaHora;
+    /** Etiqueta de la linea de ventas: "Vendiste hoy" o "Vendiste 28/12/2026". */
+    public String etiquetaVentas = "Vendiste hoy";
     public double vendiste = 0;
     public double billetes = 0;
     public double monedas = 0;
@@ -207,5 +210,32 @@ public class imprimirarqueo {
                     "Imprimir comprobante", javax.swing.JOptionPane.ERROR_MESSAGE);
         }
         return false;
+    }
+
+    /**
+     * Imprime el comprobante de un arqueo YA GUARDADO (reimpresion).
+     *
+     * @param r      registro guardado
+     * @param nombre nombre del cajero
+     * @param leyenda leyenda de reimpresion (null = impresion normal)
+     */
+    public static boolean imprimirRegistro(ArqueoRegistro.Registro r, String nombre, String leyenda) {
+        imprimirarqueo t = new imprimirarqueo();
+        t.usuario = nombre == null ? "" : nombre;
+        t.fechaHora = r.fecha;
+        t.etiquetaVentas = (r.dia != null && r.dia.equals(LocalDate.now()))
+                ? "Vendiste hoy"
+                : "Vendiste " + r.dia.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        t.vendiste = r.ventasTurno;
+        t.billetes = r.billetes;
+        t.monedas = r.monedas;
+        t.efectivo = r.efectivo;
+        t.tarjeta = r.tarjeta;
+        t.retiro = r.retiro;
+        t.deberia = r.ventasTurno - r.retiro;
+        t.hay = r.totalContado;
+        t.diferencia = r.diferencia;
+        t.leyenda = leyenda;
+        return t.imprimir();
     }
 }
