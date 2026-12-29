@@ -88,8 +88,29 @@ public class VENTAS extends javax.swing.JInternalFrame {
         modelo3.addColumn("Sub-Total");
         this.Tablapro.setModel(modelo3);
 
+        // Anchos de columna sobre el modelo real (el generado por el editor se reemplaza aqui).
+        ajustarColumnas(this.tabla, new int[]{220, 340, 120, 120, 150});
+        ajustarColumnas(this.TablaPromos, new int[]{140, 300, 110, 100, 120});
+        ajustarColumnas(this.Tablapro, new int[]{140, 300, 110, 100, 120});
+        this.tabla.getTableHeader().setFont(new java.awt.Font("Arial", 1, 16));
+        this.TablaPromos.getTableHeader().setFont(new java.awt.Font("Arial", 1, 14));
+        this.Tablapro.getTableHeader().setFont(new java.awt.Font("Arial", 1, 14));
+
         // Inicializar sistema de autocompletado
         initializeAutocomplete();
+    }
+
+    /**
+     * Fija el ancho preferido de cada columna. El ancho sobrante lo absorbe la columna
+     * "Producto", que es la unica que se estira con el tamano de la ventana.
+     */
+    private void ajustarColumnas(javax.swing.JTable t, int[] anchos) {
+        t.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        t.setFillsViewportHeight(true);
+        int n = Math.min(anchos.length, t.getColumnModel().getColumnCount());
+        for (int i = 0; i < n; i++) {
+            t.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+        }
     }
 
     /**
@@ -122,15 +143,6 @@ public class VENTAS extends javax.swing.JInternalFrame {
         jLabel4 = new javax.swing.JLabel();
         jPanel3 = new javax.swing.JPanel();
         jTabbedPane1 = new javax.swing.JTabbedPane();
-        jPanel4 = new javax.swing.JPanel();
-        btn_victoria_M = new javax.swing.JButton();
-        btn_corona_C = new javax.swing.JButton();
-        btn_corona_M = new javax.swing.JButton();
-        Mega_corona = new javax.swing.JButton();
-        F_victoria = new javax.swing.JButton();
-        btn_victoria_C = new javax.swing.JButton();
-        F_corona = new javax.swing.JButton();
-        Mega_victoria = new javax.swing.JButton();
         jPanel5 = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
         TablaPromos = new javax.swing.JTable();
@@ -142,8 +154,12 @@ public class VENTAS extends javax.swing.JInternalFrame {
 
         setBackground(new java.awt.Color(255, 255, 255));
 
-        tabla.setAutoCreateRowSorter(true);
+        // Sin sorter: el orden de la vista es el del modelo, asi el indice de fila
+        // sirve para setValueAt/removeRow y lo recien agregado queda hasta arriba.
+        tabla.setAutoCreateRowSorter(false);
         tabla.setFont(new java.awt.Font("Arial", 0, 24)); // NOI18N
+        tabla.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        tabla.setFillsViewportHeight(true);
         tabla.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null, null},
@@ -163,7 +179,7 @@ public class VENTAS extends javax.swing.JInternalFrame {
                 return canEdit [columnIndex];
             }
         });
-        tabla.setRowHeight(30);
+        tabla.setRowHeight(40);
         tabla.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 tablaKeyPressed(evt);
@@ -292,75 +308,71 @@ public class VENTAS extends javax.swing.JInternalFrame {
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
+        // Fila 1: campo de busqueda a todo el ancho del panel.
+        // Fila 2: bloque de totales (izq) + columna de botones (der).
         jPanel1Layout.setHorizontalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(TextPrincipal)
-                .addContainerGap())
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                .addGap(19, 19, 19)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addComponent(jLabel1)
-                        .addGap(18, 18, 18)
-                        .addComponent(total, javax.swing.GroupLayout.PREFERRED_SIZE, 201, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jButton1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(btn_ActualizarCantidad, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addComponent(jLabel3)
-                                .addGap(18, 18, 18)
-                                .addComponent(Cambio, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addComponent(jLabel2)
-                                .addGap(37, 37, 37)
-                                .addComponent(TexCambio, javax.swing.GroupLayout.PREFERRED_SIZE, 211, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(unitario, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                .addComponent(btn_eleiminar_pruducto, javax.swing.GroupLayout.DEFAULT_SIZE, 181, Short.MAX_VALUE)
-                                .addComponent(jButton2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jButton4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(oculta1)))))
-                .addGap(33, 33, 33))
+                .addComponent(TextPrincipal, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(jPanel1Layout.createSequentialGroup()
+                    .addGap(19, 19, 19)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addComponent(jLabel1)
+                            .addGap(18, 18, 18)
+                            .addComponent(total, javax.swing.GroupLayout.PREFERRED_SIZE, 201, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addComponent(jLabel2)
+                            .addGap(37, 37, 37)
+                            .addComponent(TexCambio, javax.swing.GroupLayout.PREFERRED_SIZE, 211, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addComponent(jLabel3)
+                            .addGap(18, 18, 18)
+                            .addComponent(Cambio, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btn_ActualizarCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btn_eleiminar_pruducto, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        // unitario y oculta1 no se ven (ancho/alto 0) pero deben estar en el grupo horizontal
+                        .addComponent(unitario, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(oculta1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGap(33, 33, 33))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(TextPrincipal, javax.swing.GroupLayout.PREFERRED_SIZE, 39, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(30, 30, 30)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabel1)
-                    .addComponent(total)
-                    .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btn_ActualizarCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 33, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(btn_eleiminar_pruducto, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(oculta1)
-                        .addGap(36, 36, 36)
-                        .addComponent(unitario, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel2)
-                            .addComponent(TexCambio, javax.swing.GroupLayout.PREFERRED_SIZE, 41, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(30, 30, 30)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(Cambio, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))))
+                .addGroup(jPanel1Layout.createSequentialGroup()
+                    .addContainerGap()
+                    .addComponent(TextPrincipal, javax.swing.GroupLayout.PREFERRED_SIZE, 39, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGap(18, 18, 18)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(jLabel1)
+                                .addComponent(total))
+                            .addGap(14, 14, 14)
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(jLabel2)
+                                .addComponent(TexCambio, javax.swing.GroupLayout.PREFERRED_SIZE, 41, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGap(14, 14, 14)
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(jLabel3)
+                                .addComponent(Cambio, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(btn_ActualizarCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 33, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(btn_eleiminar_pruducto, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(unitario, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(oculta1)))
+                    .addContainerGap())
         );
 
         jPanel2.setBackground(new java.awt.Color(9, 31, 58));
@@ -381,156 +393,6 @@ public class VENTAS extends javax.swing.JInternalFrame {
                 .addGap(0, 0, Short.MAX_VALUE))
         );
 
-        jPanel4.setBackground(new java.awt.Color(255, 255, 255));
-
-        btn_victoria_M.setBackground(new java.awt.Color(247, 193, 15));
-        btn_victoria_M.setText("Victoria 1/2");
-        btn_victoria_M.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btn_victoria_MActionPerformed(evt);
-            }
-        });
-        btn_victoria_M.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                btn_victoria_MKeyPressed(evt);
-            }
-        });
-
-        btn_corona_C.setBackground(new java.awt.Color(247, 193, 15));
-        btn_corona_C.setText("Corona 1/4");
-        btn_corona_C.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btn_corona_CActionPerformed(evt);
-            }
-        });
-        btn_corona_C.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                btn_corona_CKeyPressed(evt);
-            }
-        });
-
-        btn_corona_M.setBackground(new java.awt.Color(247, 193, 15));
-        btn_corona_M.setText("Corona 1/2");
-        btn_corona_M.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btn_corona_MActionPerformed(evt);
-            }
-        });
-        btn_corona_M.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                btn_corona_MKeyPressed(evt);
-            }
-        });
-
-        Mega_corona.setBackground(new java.awt.Color(247, 193, 15));
-        Mega_corona.setText("Mega Corona");
-        Mega_corona.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Mega_coronaActionPerformed(evt);
-            }
-        });
-        Mega_corona.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                Mega_coronaKeyPressed(evt);
-            }
-        });
-
-        F_victoria.setBackground(new java.awt.Color(247, 193, 15));
-        F_victoria.setText("Familiar Victoria");
-        F_victoria.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                F_victoriaActionPerformed(evt);
-            }
-        });
-        F_victoria.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                F_victoriaKeyPressed(evt);
-            }
-        });
-
-        btn_victoria_C.setBackground(new java.awt.Color(247, 193, 15));
-        btn_victoria_C.setText("Victoria 1/4");
-        btn_victoria_C.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btn_victoria_CActionPerformed(evt);
-            }
-        });
-        btn_victoria_C.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                btn_victoria_CKeyPressed(evt);
-            }
-        });
-
-        F_corona.setBackground(new java.awt.Color(247, 193, 15));
-        F_corona.setText("Familiar Corona");
-        F_corona.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                F_coronaActionPerformed(evt);
-            }
-        });
-        F_corona.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                F_coronaKeyPressed(evt);
-            }
-        });
-
-        Mega_victoria.setBackground(new java.awt.Color(247, 193, 15));
-        Mega_victoria.setText("Mega Victoria");
-        Mega_victoria.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Mega_victoriaActionPerformed(evt);
-            }
-        });
-        Mega_victoria.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                Mega_victoriaKeyPressed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
-        jPanel4.setLayout(jPanel4Layout);
-        jPanel4Layout.setHorizontalGroup(
-            jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel4Layout.createSequentialGroup()
-                .addGap(42, 42, 42)
-                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(btn_corona_M, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Mega_victoria, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(26, 26, 26)
-                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(btn_victoria_M, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Mega_corona, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(28, 28, 28)
-                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addGroup(jPanel4Layout.createSequentialGroup()
-                        .addComponent(btn_corona_C, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(26, 26, 26)
-                        .addComponent(btn_victoria_C, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(jPanel4Layout.createSequentialGroup()
-                        .addComponent(F_victoria, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(F_corona, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(737, Short.MAX_VALUE))
-        );
-        jPanel4Layout.setVerticalGroup(
-            jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel4Layout.createSequentialGroup()
-                .addGap(34, 34, 34)
-                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btn_victoria_M, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btn_corona_C, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btn_corona_M, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btn_victoria_C, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(42, 42, 42)
-                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Mega_corona, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(F_victoria, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(F_corona, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Mega_victoria, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(529, Short.MAX_VALUE))
-        );
-
-        jTabbedPane1.addTab("CARTONES", jPanel4);
 
         jPanel5.setBackground(new java.awt.Color(255, 255, 255));
 
@@ -546,7 +408,7 @@ public class VENTAS extends javax.swing.JInternalFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4", "Title 5"
             }
         ));
-        TablaPromos.setRowHeight(30);
+        TablaPromos.setRowHeight(34);
         TablaPromos.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 TablaPromosMouseClicked(evt);
@@ -571,23 +433,21 @@ public class VENTAS extends javax.swing.JInternalFrame {
 
         javax.swing.GroupLayout jPanel5Layout = new javax.swing.GroupLayout(jPanel5);
         jPanel5.setLayout(jPanel5Layout);
+        // La tabla ocupa todo el ancho de la pestana; el boton queda a la derecha.
         jPanel5Layout.setHorizontalGroup(
-            jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel5Layout.createSequentialGroup()
-                .addGap(22, 22, 22)
-                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 757, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(26, 26, 26)
+            jPanel5Layout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGap(12, 12, 12)
                 .addComponent(Actializar, javax.swing.GroupLayout.PREFERRED_SIZE, 154, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(524, Short.MAX_VALUE))
         );
         jPanel5Layout.setVerticalGroup(
-            jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel5Layout.createSequentialGroup()
-                .addGap(25, 25, 25)
+            jPanel5Layout.createSequentialGroup()
+                .addGap(8, 8, 8)
                 .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Actializar, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 286, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(420, Short.MAX_VALUE))
+                    .addComponent(Actializar, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(8, Short.MAX_VALUE)
         );
 
         jTabbedPane1.addTab("OTROS", jPanel5);
@@ -604,7 +464,7 @@ public class VENTAS extends javax.swing.JInternalFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4", "null"
             }
         ));
-        Tablapro.setRowHeight(30);
+        Tablapro.setRowHeight(34);
         Tablapro.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 TablaproMouseClicked(evt);
@@ -621,23 +481,21 @@ public class VENTAS extends javax.swing.JInternalFrame {
 
         javax.swing.GroupLayout jPanel6Layout = new javax.swing.GroupLayout(jPanel6);
         jPanel6.setLayout(jPanel6Layout);
+        // Igual que OTROS: la tabla se estira y el boton queda a la derecha.
         jPanel6Layout.setHorizontalGroup(
-            jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel6Layout.createSequentialGroup()
-                .addGap(41, 41, 41)
-                .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 760, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(32, 32, 32)
+            jPanel6Layout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addComponent(jScrollPane3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGap(12, 12, 12)
                 .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(510, Short.MAX_VALUE))
         );
         jPanel6Layout.setVerticalGroup(
-            jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel6Layout.createSequentialGroup()
-                .addGap(39, 39, 39)
+            jPanel6Layout.createSequentialGroup()
+                .addGap(8, 8, 8)
                 .addGroup(jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 226, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(466, Short.MAX_VALUE))
+                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(8, Short.MAX_VALUE)
         );
 
         jTabbedPane1.addTab("PROMOS", jPanel6);
@@ -646,35 +504,27 @@ public class VENTAS extends javax.swing.JInternalFrame {
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jTabbedPane1)
+            .addComponent(jTabbedPane1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jTabbedPane1)
+            .addComponent(jTabbedPane1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
 
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jPanel3, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 605, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
-                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 33, Short.MAX_VALUE)
-                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-        );
+        // BorderLayout: la tabla principal se lleva todo el espacio sobrante (crece en alto y
+        // ancho), el panel de cobro queda con ancho fijo y la banda de pestañas con alto fijo.
+        getContentPane().setLayout(new java.awt.BorderLayout());
+        getContentPane().add(jPanel2, java.awt.BorderLayout.NORTH);        // banner
+        getContentPane().add(jScrollPane1, java.awt.BorderLayout.CENTER);  // tabla principal
+        getContentPane().add(jPanel1, java.awt.BorderLayout.EAST);          // panel de cobro (fijo)
+        getContentPane().add(jPanel3, java.awt.BorderLayout.SOUTH);         // pestanas OTROS / PROMOS
+
+        // Ancho fijo del panel de cobro: nada se recorta (boton Cantidad incluido) y la
+        // tabla principal toma el resto. 640px = jLabel(201) + TexCambio(211) + botones(181) + margenes.
+        jPanel1.setPreferredSize(new java.awt.Dimension(640, jPanel1.getPreferredSize().height));
+        jPanel1.setMinimumSize(new java.awt.Dimension(640, 0));
+        jScrollPane1.setMinimumSize(new java.awt.Dimension(520, 260));
+        setMinimumSize(new java.awt.Dimension(1024, 700));
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -776,15 +626,18 @@ float totall = 0;
             List<RegistroVenta.Linea> lineas = new ArrayList<>();
             RegistroVenta.Resultado registro;
             try {
-                for (int i = 0; i < filas; i++) {
+                // La tabla muestra lo ultimo capturado arriba, pero el ticket se imprime
+                // en el orden de captura (el mas antiguo primero), igual que antes.
+                for (int i = filas - 1; i >= 0; i--) {
                     String codigotabla = ""+tabla.getValueAt(i,0);
                     String nombre = ""+tabla.getValueAt(i,1);
                     String cantidadtabla = ""+tabla.getValueAt(i,3);
                     String subtotal = ""+tabla.getValueAt(i,4);
                     lineas.add(new RegistroVenta.Linea(codigotabla, Integer.parseInt(cantidadtabla.trim()), subtotal));
-                    proticket[i][0] = nombre;
-                    proticket[i][1] = subtotal;
-                    proticket[i][2] = cantidadtabla;
+                    int destino = filas - 1 - i;
+                    proticket[destino][0] = nombre;
+                    proticket[destino][1] = subtotal;
+                    proticket[destino][2] = cantidadtabla;
                 }
                 // Todo o nada: si falla, no se guarda nada y el carrito se conserva.
                 registro = new RegistroVenta().registrar(oculta1.getText(), lineas);
@@ -919,74 +772,9 @@ float totall = 0;
         info[2] = costo_uni;
         info[3] = "1";
         info[4] = costo_pron;
-        modelo.addRow(info);
+        modelo.insertRow(0, info);
         actializarsuma();
     }//GEN-LAST:event_TablaPromosMouseClicked
-
-    private void Mega_victoriaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Mega_victoriaActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  12;
-        String CodigoCoronaM = "111111111116";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-    }//GEN-LAST:event_Mega_victoriaActionPerformed
-
-    private void F_coronaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_F_coronaActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  12;
-        String CodigoCoronaM = "111111111117";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-    }//GEN-LAST:event_F_coronaActionPerformed
-
-    private void btn_victoria_CActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_victoria_CActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  24;
-        String CodigoCoronaM = "111111111114";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-    }//GEN-LAST:event_btn_victoria_CActionPerformed
-
-    private void F_victoriaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_F_victoriaActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  12;
-        String CodigoCoronaM = "111111111118";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-    }//GEN-LAST:event_F_victoriaActionPerformed
-
-    private void Mega_coronaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Mega_coronaActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  12;
-        String CodigoCoronaM = "111111111115";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-    }//GEN-LAST:event_Mega_coronaActionPerformed
-
-    private void btn_corona_MActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_corona_MActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  24;
-        String CodigoCoronaM = "111111111111";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-
-    }//GEN-LAST:event_btn_corona_MActionPerformed
-
-    private void btn_corona_CActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_corona_CActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  24;
-        String CodigoCoronaM = "111111111113";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-    }//GEN-LAST:event_btn_corona_CActionPerformed
-
-    private void btn_victoria_MActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_victoria_MActionPerformed
-        // TODO add your handling code here:
-        int cerveza =  24;
-        String CodigoCoronaM = "111111111112";
-        cartones(1,CodigoCoronaM);
-        actializarsuma();
-    }//GEN-LAST:event_btn_victoria_MActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
         limpiarpromos();
@@ -1025,7 +813,7 @@ float totall = 0;
         info[2] = costo_uni;
         info[3] = "1";
         info[4] = costo_pron;
-        modelo.addRow(info);
+        modelo.insertRow(0, info);
         actializarsuma();
     }//GEN-LAST:event_TablaproMouseClicked
 
@@ -1105,85 +893,6 @@ float totall = 0;
         }
     }//GEN-LAST:event_jButton2KeyPressed
 
-    private void btn_corona_CKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btn_corona_CKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_btn_corona_CKeyPressed
-
-    private void btn_victoria_CKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btn_victoria_CKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_btn_victoria_CKeyPressed
-
-    private void Mega_victoriaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Mega_victoriaKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_Mega_victoriaKeyPressed
-
-    private void Mega_coronaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Mega_coronaKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_Mega_coronaKeyPressed
-
-    private void F_victoriaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_F_victoriaKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_F_victoriaKeyPressed
-
-    private void F_coronaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_F_coronaKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_F_coronaKeyPressed
-
-    private void btn_victoria_MKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btn_victoria_MKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_btn_victoria_MKeyPressed
-
-    private void btn_corona_MKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btn_corona_MKeyPressed
-        // TODO add your handling code here:
-        if(evt.getKeyCode() == KeyEvent.VK_CONTROL){
-            enter();
-        }
-            if(evt.getKeyCode() == KeyEvent.VK_SHIFT){
-            TextPrincipal.requestFocus();
-        }
-    }//GEN-LAST:event_btn_corona_MKeyPressed
 Float costo_pro;
 String nombre_pro = "";
 String codido_pro = "";
@@ -1283,8 +992,8 @@ public boolean ConsultaProducto(String codigo){
         info[2] = String.valueOf(costo_pro);
         info[3] = String.valueOf(CantidadProducto);
         info[4] = String.valueOf(costo_pro);
-        modelo.addRow(info);
-        
+        // insertRow(0): lo recien agregado queda hasta arriba
+        modelo.insertRow(0, info);
     }
     public float SumarTabla(){
         int columnas = tabla.getRowCount();
@@ -1589,20 +1298,12 @@ public boolean ConsultaProducto(String codigo){
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton Actializar;
     private javax.swing.JLabel Cambio;
-    private javax.swing.JButton F_corona;
-    private javax.swing.JButton F_victoria;
-    private javax.swing.JButton Mega_corona;
-    private javax.swing.JButton Mega_victoria;
     private javax.swing.JTable TablaPromos;
     private javax.swing.JTable Tablapro;
     private javax.swing.JTextField TexCambio;
     private javax.swing.JTextField TextPrincipal;
     private javax.swing.JButton btn_ActualizarCantidad;
-    private javax.swing.JButton btn_corona_C;
-    private javax.swing.JButton btn_corona_M;
     private javax.swing.JButton btn_eleiminar_pruducto;
-    private javax.swing.JButton btn_victoria_C;
-    private javax.swing.JButton btn_victoria_M;
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton3;
@@ -1614,7 +1315,6 @@ public boolean ConsultaProducto(String codigo){
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
-    private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
     private javax.swing.JPanel jPanel6;
     private javax.swing.JScrollPane jScrollPane1;
