@@ -47,7 +47,6 @@ public class Principal extends javax.swing.JFrame {
         jMenuItem2 = new javax.swing.JMenuItem();
         Menu_proveedores = new javax.swing.JMenu();
         jMenuItem3 = new javax.swing.JMenuItem();
-        jMenuItem4 = new javax.swing.JMenuItem();
         Menu_administracion = new javax.swing.JMenu();
         jMenuItem6 = new javax.swing.JMenuItem();
         jMenuItem8 = new javax.swing.JMenuItem();
@@ -133,18 +132,11 @@ public class Principal extends javax.swing.JFrame {
         });
         Menu_proveedores.add(jMenuItem3);
 
-        jMenuItem4.setText("Dar de baja / Reactivar");
-        jMenuItem4.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jMenuItem4ActionPerformed(evt);
-            }
-        });
-        Menu_proveedores.add(jMenuItem4);
-
         jMenuBar1.add(Menu_proveedores);
 
         Menu_administracion.setText("ADMINISTRACIÓN");
 
+        // Los reportes van primero y Perfiles al final.
         jMenuItem6.setText("Reporte de ventas");
         jMenuItem6.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -153,14 +145,6 @@ public class Principal extends javax.swing.JFrame {
         });
         Menu_administracion.add(jMenuItem6);
 
-        jMenuItem8.setText("Perfiles");
-        jMenuItem8.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jMenuItem8ActionPerformed(evt);
-            }
-        });
-        Menu_administracion.add(jMenuItem8);
-
         jMenuItem9.setText("Reportes de arqueos");
         jMenuItem9.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -168,6 +152,14 @@ public class Principal extends javax.swing.JFrame {
             }
         });
         Menu_administracion.add(jMenuItem9);
+
+        jMenuItem8.setText("Perfiles");
+        jMenuItem8.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem8ActionPerformed(evt);
+            }
+        });
+        Menu_administracion.add(jMenuItem8);
 
         jMenuBar1.add(Menu_administracion);
 
@@ -352,18 +344,6 @@ public class Principal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jMenuItem3ActionPerformed
 
-    private void jMenuItem4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4ActionPerformed
-        // Dar de baja y reactivar es parte de la misma pantalla de proveedores.
-        Proveedores formPRV = new Proveedores();
-        VentanaPrincipal.add(formPRV);
-        formPRV.setVisible(true);
-        try {
-            formPRV.setMaximum(true);
-        } catch (PropertyVetoException ex) {
-            Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
-        }
-    }//GEN-LAST:event_jMenuItem4ActionPerformed
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
     public javax.swing.JMenu Menu_administracion;
     public javax.swing.JMenu Menu_productos;
@@ -376,7 +356,6 @@ public class Principal extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem1;
     private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem3;
-    private javax.swing.JMenuItem jMenuItem4;
     private javax.swing.JMenuItem jMenuItem5;
     private javax.swing.JMenuItem jMenuItem6;
     private javax.swing.JMenuItem jMenuItem7;
