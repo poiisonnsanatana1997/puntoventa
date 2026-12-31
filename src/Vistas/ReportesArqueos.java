@@ -4,24 +4,29 @@ import Inventario.ArqueoRegistro;
 import Inventario.imprimirarqueo;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
 import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -34,7 +39,8 @@ import javax.swing.table.DefaultTableModel;
  *   - Usuario: todos o uno.
  *   - Estado del cuadre: todos, cuadra, falta o sobran.
  *
- * Al pie se puede reimprimir el comprobante del arqueo que este seleccionado.
+ * El diseno sigue el del modulo de Inventario: panel de izquierda con
+ * secciones numeradas, tabla a la derecha y resultado con los totales.
  */
 public class ReportesArqueos extends javax.swing.JInternalFrame {
 
@@ -49,6 +55,7 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
             new com.toedter.calendar.JDateChooser();
     private final JComboBox<String> comboUsuario = new JComboBox<>();
     private final JComboBox<String> comboEstado = new JComboBox<>();
+    private final JCheckBox checkAgrupar = new JCheckBox();
 
     // ---- Tabla ----
     private final DefaultTableModel modelo = new DefaultTableModel(
@@ -63,115 +70,235 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
     /** Los arqueos de la tabla, en el mismo orden (para reimprimir). */
     private final List<ArqueoRegistro.Registro> filas = new ArrayList<>();
 
-    // ---- Resumen ----
-    private final JLabel etiquetaResumen = new JLabel(" ");
-    private final JLabel etiquetaTotales = new JLabel(" ");
+    // ---- Resultado ----
+    private final JLabel[] etiquetaResumen = new JLabel[5];
+    private final JLabel[] valorResumen = new JLabel[5];
+    private final JLabel[] etiquetaTotales = new JLabel[6];
+    private final JLabel[] valorTotales = new JLabel[6];
 
-    private final JButton botonImprimir = new JButton("Imprimir comprobante");
+    private final JButton botonBuscar = new JButton();
+    private final JButton botonImprimir = new JButton();
+    private final JButton botonLimpiar = new JButton();
 
     public ReportesArqueos() {
         setTitle("Reportes de arqueos");
-        construir();
+        campoDesde.setDateFormatString("yyyy-MM-dd");
+        campoHasta.setDateFormatString("yyyy-MM-dd");
+        comboEstado.addItem("Todos");
+        comboEstado.addItem("Cuadra");
+        comboEstado.addItem("Falta");
+        comboEstado.addItem("Sobran");
+        redisenarPanel();
         cargarUsuarios();
         atajoMes();
         buscar();
     }
 
     // =====================================================================
-    // Armado
+    // Armado (mismo esquema que el modulo de Inventario)
     // =====================================================================
 
-    private void construir() {
-        setLayout(new BorderLayout(10, 10));
-        ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+    private void redisenarPanel() {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BorderLayout(18, 0));
 
-        add(panelFiltros(), BorderLayout.NORTH);
-        add(panelTabla(), BorderLayout.CENTER);
-        add(panelResumen(), BorderLayout.SOUTH);
-    }
+        JPanel izq = new JPanel();
+        izq.setLayout(new BoxLayout(izq, BoxLayout.Y_AXIS));
+        izq.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 6));
+        izq.setPreferredSize(new Dimension(340, 0));
 
-    /** Panel de arriba: rango de dias, usuario, estado y botones. */
-    private JPanel panelFiltros() {
-        JPanel p = new JPanel();
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.setBorder(BorderFactory.createTitledBorder("Filtros"));
+        // ---- 1 · PERIODO ----
+        izq.add(encabezado("1 · PERIODO"));
+        izq.add(controlRango());
+        izq.add(filaAtajos());
+        izq.add(Box.createVerticalStrut(16));
 
-        campoDesde.setDateFormatString("yyyy-MM-dd");
-        campoHasta.setDateFormatString("yyyy-MM-dd");
-        campoDesde.setPreferredSize(new Dimension(130, 26));
-        campoHasta.setPreferredSize(new Dimension(130, 26));
+        // ---- 2 · FILTROS ----
+        izq.add(encabezado("2 · FILTROS  ·  opcional"));
+        izq.add(filaCampo("Usuario", comboUsuario));
+        izq.add(filaCampo("Estado", comboEstado));
+        izq.add(Box.createVerticalStrut(16));
 
-        comboEstado.addItem("Todos");
-        comboEstado.addItem("Cuadra");
-        comboEstado.addItem("Falta");
-        comboEstado.addItem("Sobran");
+        // ---- 3 · COMO MOSTRAR ----
+        izq.add(encabezado("3 · CÓMO MOSTRAR"));
+        izq.add(filaCheck("Agrupar por usuario", checkAgrupar));
+        izq.add(Box.createVerticalStrut(18));
 
-        JPanel fila1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
-        fila1.add(new JLabel("Desde"));
-        fila1.add(campoDesde);
-        fila1.add(new JLabel("Hasta"));
-        fila1.add(campoHasta);
-        fila1.add(Box.createHorizontalStrut(20));
-        fila1.add(boton("Hoy", e -> atajoHoy()));
-        fila1.add(boton("Semana", e -> atajoSemana()));
-        fila1.add(boton("Mes", e -> atajoMes()));
-        fila1.add(boton("Todo", e -> atajoTodo()));
+        // ---- Accion ----
+        botonBuscar.setText("Buscar");
+        botonBuscar.setFont(new Font("SansSerif", Font.BOLD, 14));
+        botonBuscar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        botonBuscar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        botonBuscar.addActionListener(e -> buscar());
+        izq.add(botonBuscar);
+        izq.add(Box.createVerticalStrut(14));
 
-        JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
-        fila2.add(new JLabel("Usuario"));
-        fila2.add(comboUsuario);
-        fila2.add(Box.createHorizontalStrut(20));
-        fila2.add(new JLabel("Estado"));
-        fila2.add(comboEstado);
-        fila2.add(Box.createHorizontalStrut(20));
-        fila2.add(boton("Buscar", e -> buscar()));
-        fila2.add(boton("Limpiar filtros", e -> limpiarFiltros()));
+        JSeparator sep = new JSeparator();
+        sep.setAlignmentX(Component.LEFT_ALIGNMENT);
+        sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+        izq.add(sep);
+        izq.add(Box.createVerticalStrut(14));
 
-        p.add(fila1);
-        p.add(fila2);
-        return p;
-    }
+        // ---- Resultado ----
+        izq.add(encabezado("RESULTADO"));
+        izq.add(tarjetaResumen());
+        izq.add(Box.createVerticalStrut(8));
+        izq.add(tarjetaTotales());
+        izq.add(Box.createVerticalStrut(18));
 
-    /** Tabla del centro. */
-    private javax.swing.JComponent panelTabla() {
+        botonImprimir.setText("Imprimir comprobante");
+        botonImprimir.setAlignmentX(Component.LEFT_ALIGNMENT);
+        botonImprimir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        botonImprimir.addActionListener(e -> imprimirSeleccionado());
+        botonImprimir.setEnabled(false);
+        izq.add(botonImprimir);
+        izq.add(Box.createVerticalStrut(8));
+
+        botonLimpiar.setText("Limpiar filtros");
+        botonLimpiar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        botonLimpiar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        botonLimpiar.addActionListener(e -> limpiarFiltros());
+        izq.add(botonLimpiar);
+        izq.add(Box.createVerticalGlue());
+
+        // ---- Tabla ----
+        tabla.setFont(new Font("Arial", 0, 14));
         tabla.setRowHeight(26);
         tabla.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         tabla.getColumnModel().getColumn(0).setPreferredWidth(150);
         tabla.getColumnModel().getColumn(1).setPreferredWidth(180);
-
         JScrollPane scroll = new JScrollPane(tabla);
-        scroll.setBorder(BorderFactory.createTitledBorder("Arqueos"));
-        return scroll;
+
+        panel.add(izq, BorderLayout.WEST);
+        panel.add(scroll, BorderLayout.CENTER);
+        setContentPane(panel);
     }
 
-    /** Panel de abajo: resumen de los totales y el boton de imprimir. */
-    private JPanel panelResumen() {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
-        p.setBorder(BorderFactory.createTitledBorder("Resumen"));
+    /** Titulo de seccion, como en Inventario. */
+    private JLabel encabezado(String texto) {
+        JLabel l = new JLabel(texto);
+        l.setFont(new Font("SansSerif", Font.BOLD, 11));
+        l.setForeground(new Color(90, 90, 90));
+        l.setAlignmentX(Component.LEFT_ALIGNMENT);
+        l.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+        return l;
+    }
 
-        etiquetaResumen.setFont(new Font("SansSerif", Font.BOLD, 14));
-        etiquetaTotales.setFont(new Font("SansSerif", Font.PLAIN, 13));
-
-        JPanel textos = new JPanel();
-        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
-        textos.add(etiquetaResumen);
-        textos.add(Box.createVerticalStrut(4));
-        textos.add(etiquetaTotales);
-        p.add(textos, BorderLayout.CENTER);
-
-        botonImprimir.addActionListener(e -> imprimirSeleccionado());
-        botonImprimir.setEnabled(false);
-        JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        botones.add(botonImprimir);
-        p.add(botones, BorderLayout.EAST);
+    /** Control de rango de fechas: desde, flecha, hasta. */
+    private JPanel controlRango() {
+        JPanel p = new JPanel();
+        p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS));
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(190, 190, 190)),
+                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        p.add(campoDesde);
+        p.add(Box.createHorizontalStrut(8));
+        JLabel flecha = new JLabel("→");
+        flecha.setFont(new Font("SansSerif", Font.BOLD, 14));
+        p.add(flecha);
+        p.add(Box.createHorizontalStrut(8));
+        p.add(campoHasta);
         return p;
     }
 
-    /** Un boton con su accion. */
-    private JButton boton(String texto, java.awt.event.ActionListener accion) {
+    /** Los atajos del periodo: hoy, semana, mes y todo. */
+    private JPanel filaAtajos() {
+        JPanel p = new JPanel();
+        p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        p.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        p.add(botonAtajo("Hoy", e -> atajoHoy()));
+        p.add(Box.createHorizontalStrut(6));
+        p.add(botonAtajo("Semana", e -> atajoSemana()));
+        p.add(Box.createHorizontalStrut(6));
+        p.add(botonAtajo("Mes", e -> atajoMes()));
+        p.add(Box.createHorizontalStrut(6));
+        p.add(botonAtajo("Todo", e -> atajoTodo()));
+        return p;
+    }
+
+    private JButton botonAtajo(String texto, java.awt.event.ActionListener accion) {
         JButton b = new JButton(texto);
+        b.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        b.setMargin(new java.awt.Insets(2, 8, 2, 8));
         b.addActionListener(accion);
         return b;
+    }
+
+    /** Una fila de filtro: etiqueta a la izquierda, campo a la derecha. */
+    private JPanel filaCampo(String etiqueta, Component campo) {
+        JPanel p = new JPanel();
+        p.setLayout(new BorderLayout(10, 0));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        p.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+        JLabel l = new JLabel(etiqueta);
+        l.setPreferredSize(new Dimension(78, 24));
+        p.add(l, BorderLayout.WEST);
+        p.add(campo, BorderLayout.CENTER);
+        return p;
+    }
+
+    /** Una fila con casilla. */
+    private JPanel filaCheck(String etiqueta, JCheckBox check) {
+        JPanel p = new JPanel();
+        p.setLayout(new BorderLayout(8, 0));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        check.setText(etiqueta);
+        p.add(check, BorderLayout.CENTER);
+        return p;
+    }
+
+    /** Tarjeta con el conteo de arqueos. */
+    private JPanel tarjetaResumen() {
+        JPanel p = new JPanel();
+        p.setLayout(new GridLayout(3, 2, 10, 2));
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(190, 190, 190)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
+
+        String[] nombres = {"Arqueos", "Cuadraron", "No cuadran"};
+        for (int i = 0; i < 3; i++) {
+            etiquetaResumen[i] = new JLabel(nombres[i]);
+            etiquetaResumen[i].setFont(new Font("Tahoma", Font.BOLD, 18));
+            etiquetaResumen[i].setForeground(new Color(102, 204, 0));
+            valorResumen[i] = new JLabel("0");
+            valorResumen[i].setFont(new Font("SansSerif", Font.BOLD, 16));
+            valorResumen[i].setHorizontalAlignment(SwingConstants.RIGHT);
+            p.add(etiquetaResumen[i]);
+            p.add(valorResumen[i]);
+        }
+        return p;
+    }
+
+    /** Tarjeta con los totales de dinero. */
+    private JPanel tarjetaTotales() {
+        JPanel p = new JPanel();
+        p.setLayout(new GridLayout(6, 2, 10, 2));
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(190, 190, 190)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 154));
+
+        String[] nombres = {"Vendido", "Fondo", "Efectivo", "Tarjeta", "Retiros", "Diferencia"};
+        for (int i = 0; i < nombres.length; i++) {
+            etiquetaTotales[i] = new JLabel(nombres[i]);
+            etiquetaTotales[i].setFont(new Font("Tahoma", Font.BOLD, 18));
+            etiquetaTotales[i].setForeground(new Color(102, 204, 0));
+            valorTotales[i] = new JLabel("$0.00");
+            valorTotales[i].setFont(new Font("SansSerif", Font.BOLD, 16));
+            valorTotales[i].setHorizontalAlignment(SwingConstants.RIGHT);
+            p.add(etiquetaTotales[i]);
+            p.add(valorTotales[i]);
+        }
+        return p;
     }
 
     // =====================================================================
@@ -249,6 +376,7 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
     private void limpiarFiltros() {
         comboUsuario.setSelectedIndex(0);
         comboEstado.setSelectedIndex(0);
+        checkAgrupar.setSelected(false);
         atajoMes();
         buscar();
     }
@@ -280,6 +408,13 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
                     continue;
                 }
                 filas.add(r);
+            }
+            if (checkAgrupar.isSelected()) {
+                filas.sort(Comparator.comparing((ArqueoRegistro.Registro r) -> r.nombreUsuario)
+                        .thenComparing(r -> r.dia, Comparator.reverseOrder())
+                        .thenComparing(r -> r.fecha, Comparator.reverseOrder()));
+            }
+            for (ArqueoRegistro.Registro r : filas) {
                 modelo.addRow(new Object[]{
                     r.fecha == null ? "" : r.fecha.format(FORMATO_FECHA),
                     r.nombreUsuario,
@@ -314,7 +449,6 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
     private void calcularResumen() {
         double ventas = 0, fondo = 0, efectivo = 0, tarjeta = 0, retiro = 0, diferencia = 0;
         int cuadran = 0, noCuadran = 0;
-        double difCuadran = 0, difNoCuadran = 0;
         for (ArqueoRegistro.Registro r : filas) {
             ventas += r.ventasTurno;
             fondo += r.fondoInicial;
@@ -326,20 +460,22 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
                 cuadran++;
             } else {
                 noCuadran++;
-                difNoCuadran += r.diferencia;
             }
         }
-        etiquetaResumen.setText("Arqueos: " + filas.size()
-                + "   ·   Cuadraron: " + cuadran
-                + "   ·   No cuadraron: " + noCuadran);
-        etiquetaTotales.setText("Vendido: " + corte.formatoMoneda((float) ventas)
-                + "   ·   Fondo: " + corte.formatoMoneda((float) fondo)
-                + "   ·   Efectivo: " + corte.formatoMoneda((float) efectivo)
-                + "   ·   Tarjeta: " + corte.formatoMoneda((float) tarjeta)
-                + "   ·   Retiros: " + corte.formatoMoneda((float) retiro)
-                + "   ·   Diferencia: " + corte.formatoMoneda((float) diferencia));
-        etiquetaResumen.setForeground(noCuadran == 0
-                ? new Color(0, 130, 0) : new Color(190, 0, 0));
+        valorResumen[0].setText(String.valueOf(filas.size()));
+        valorResumen[1].setText(String.valueOf(cuadran));
+        valorResumen[2].setText(String.valueOf(noCuadran));
+        etiquetaResumen[2].setForeground(noCuadran == 0
+                ? new Color(102, 204, 0) : new Color(190, 0, 0));
+
+        valorTotales[0].setText(corte.formatoMoneda((float) ventas));
+        valorTotales[1].setText(corte.formatoMoneda((float) fondo));
+        valorTotales[2].setText(corte.formatoMoneda((float) efectivo));
+        valorTotales[3].setText(corte.formatoMoneda((float) tarjeta));
+        valorTotales[4].setText(corte.formatoMoneda((float) retiro));
+        valorTotales[5].setText(corte.formatoMoneda((float) diferencia));
+        etiquetaTotales[5].setForeground(Math.abs(diferencia) < 0.005
+                ? new Color(102, 204, 0) : new Color(190, 0, 0));
     }
 
     // =====================================================================

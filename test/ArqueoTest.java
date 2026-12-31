@@ -29,6 +29,12 @@ import javax.swing.SwingUtilities;
 public class ArqueoTest {
     static final String URL = "jdbc:mysql://127.0.0.1:3306/puntoventa_folio?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Mexico_City";
     static final DateTimeFormatter F = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    /**
+     * Dia que usa la prueba para sus propios registros. Es un dia viejo y
+     * dedicado: los borrados solo tocan esa fecha, nunca los arqueos reales
+     * de un cajero.
+     */
+    static final String DIA_PRUEBA = "2020-03-15";
     static int ok = 0, fail = 0;
 
     static void chk(String n, boolean c, String d) {
@@ -221,13 +227,14 @@ public class ArqueoTest {
         System.out.println("\n== C) Guardado en la BD ==");
         try (Connection c = DriverManager.getConnection(URL, "puntoventa_app", "puntoventa_dev_123");
              Statement st = c.createStatement()) {
-            st.executeUpdate("DELETE FROM cortes_caja WHERE id_usuario='2'");
+            st.executeUpdate("DELETE FROM cortes_caja WHERE id_usuario='2' AND dia='" + DIA_PRUEBA + "'");
             st.executeUpdate("INSERT INTO cortes_caja(id_usuario,fecha,dia,desde,hasta,ventas_turno,fondo_inicial,retiro,"
                 + "total_billetes,total_monedas,total_efectivo,total_tarjeta,total_contado,diferencia,observaciones,activo) "
-                + "VALUES('2',NOW(),CURDATE(),CURDATE(),NOW(),290.50,500,200,250,40.50,290.50,300,590.50,0.0,'',1)");
+                + "VALUES('2','" + DIA_PRUEBA + " 18:00:00','" + DIA_PRUEBA + "','" + DIA_PRUEBA
+                + " 00:00:00','" + DIA_PRUEBA + " 23:59:59',290.50,500,200,250,40.50,290.50,300,590.50,0.0,'',1)");
             try (ResultSet r = st.executeQuery(
                     "SELECT ventas_turno,fondo_inicial,retiro,total_efectivo,total_tarjeta,total_contado,diferencia,observaciones "
-                    + "FROM cortes_caja WHERE id_usuario='2'")) {
+                    + "FROM cortes_caja WHERE id_usuario='2' AND dia='" + DIA_PRUEBA + "'")) {
                 r.next();
                 chk("guarda el arqueo", Math.abs(r.getDouble(1) - 290.50) < 0.005, "ventas=" + r.getDouble(1));
                 chk("guarda fondo, retiro y totales",
@@ -243,8 +250,8 @@ public class ArqueoTest {
         // El DAO de verdad: guardar un arqueo con fondo y leerlo de vuelta.
         Inventario.ArqueoRegistro.Registro r = new Inventario.ArqueoRegistro.Registro();
         r.idUsuario = "2";
-        r.dia = LocalDate.now();
-        r.fecha = LocalDateTime.now();
+        r.dia = LocalDate.parse(DIA_PRUEBA);
+        r.fecha = LocalDateTime.parse(DIA_PRUEBA + "T18:00:00");
         r.ventasTurno = 290.50;
         r.fondoInicial = 500;
         r.retiro = 200;
@@ -257,7 +264,8 @@ public class ArqueoTest {
         int id = Inventario.ArqueoRegistro.guardar(r);
         chk("el DAO guarda el arqueo", id > 0, "id=" + id);
 
-        Inventario.ArqueoRegistro.Registro leido = Inventario.ArqueoRegistro.buscar("2", LocalDate.now());
+        Inventario.ArqueoRegistro.Registro leido =
+                Inventario.ArqueoRegistro.buscar("2", LocalDate.parse(DIA_PRUEBA));
         chk("el DAO devuelve el arqueo guardado", leido != null, leido == null ? "null" : "ok");
         if (leido != null) {
             chk("el DAO conserva el fondo",
@@ -272,10 +280,10 @@ public class ArqueoTest {
                 "Cuadra".equals(leido.estado()), leido.estado());
         }
 
-        // Limpieza: se borra lo que dejo la prueba.
+        // Limpieza: se borra SOLO lo que dejo la prueba, en su dia dedicado.
         try (Connection c = DriverManager.getConnection(URL, "puntoventa_app", "puntoventa_dev_123");
              Statement st = c.createStatement()) {
-            st.executeUpdate("DELETE FROM cortes_caja WHERE id_usuario='2'");
+            st.executeUpdate("DELETE FROM cortes_caja WHERE id_usuario='2' AND dia='" + DIA_PRUEBA + "'");
         }
     }
 

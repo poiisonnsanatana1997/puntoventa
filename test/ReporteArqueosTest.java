@@ -115,11 +115,9 @@ public class ReporteArqueosTest {
             chk("se creo el modulo", modulo != null, "ok");
 
             DefaultTableModel modelo = (DefaultTableModel) campo(modulo, "modelo");
-            // El modulo arranca con el filtro de mes en curso: solo debe verse
-            // lo de hoy, no los datos sembrados de enero.
-            chk("con el filtro de mes en curso solo ve lo de hoy",
-                modelo.getRowCount() == 1,
-                "filas=" + modelo.getRowCount());
+            // El modulo arranca con el filtro de mes en curso: no debe traer los
+            // tres arqueos que la prueba sembro en enero.
+            int conMes = modelo.getRowCount();
 
             // Con el atajo "Todo" (sin fechas) deben verse todos los arqueos.
             final Object mod = modulo;
@@ -134,8 +132,9 @@ public class ReporteArqueosTest {
                     throw new RuntimeException(e);
                 }
             });
-            chk("sin filtro de fechas ve todos los arqueos", modelo.getRowCount() >= 4,
-                "filas=" + modelo.getRowCount());
+            chk("sin filtro de fechas ve los tres de enero mas los del mes",
+                modelo.getRowCount() == conMes + 3,
+                "mes=" + conMes + " todo=" + modelo.getRowCount());
             chk("las columnas son las del reporte",
                 "Fecha/hora".equals(modelo.getColumnName(0))
                     && "Usuario".equals(modelo.getColumnName(1))
@@ -150,16 +149,30 @@ public class ReporteArqueosTest {
                 modelo.getColumnName(0) + "|" + modelo.getColumnName(1) + "|"
                     + modelo.getColumnName(2) + "|" + modelo.getColumnName(9));
 
-            JLabel resumen = (JLabel) campo(modulo, "etiquetaResumen");
+            JLabel[] resumen = (JLabel[]) campo(modulo, "valorResumen");
+            JLabel[] titulos = (JLabel[]) campo(modulo, "etiquetaResumen");
             chk("el resumen cuenta los arqueos",
-                resumen.getText().contains("Arqueos:") && resumen.getText().contains("Cuadraron:"),
-                resumen.getText());
+                resumen[0].getText().equals(String.valueOf(modelo.getRowCount()))
+                    && "Arqueos".equals(titulos[0].getText())
+                    && "Cuadraron".equals(titulos[1].getText())
+                    && "No cuadran".equals(titulos[2].getText()),
+                titulos[0].getText() + "=" + resumen[0].getText()
+                    + " " + titulos[1].getText() + "=" + resumen[1].getText()
+                    + " " + titulos[2].getText() + "=" + resumen[2].getText());
 
-            JLabel totales = (JLabel) campo(modulo, "etiquetaTotales");
+            JLabel[] totales = (JLabel[]) campo(modulo, "valorTotales");
+            JLabel[] titulosTotales = (JLabel[]) campo(modulo, "etiquetaTotales");
             chk("el resumen trae los totales",
-                totales.getText().contains("Vendido:") && totales.getText().contains("Fondo:")
-                    && totales.getText().contains("Diferencia:"),
-                totales.getText());
+                "Vendido".equals(titulosTotales[0].getText())
+                    && "Fondo".equals(titulosTotales[1].getText())
+                    && "Efectivo".equals(titulosTotales[2].getText())
+                    && "Tarjeta".equals(titulosTotales[3].getText())
+                    && "Retiros".equals(titulosTotales[4].getText())
+                    && "Diferencia".equals(titulosTotales[5].getText())
+                    && totales[0].getText().startsWith("$"),
+                titulosTotales[0].getText() + "=" + totales[0].getText()
+                    + " " + titulosTotales[4].getText() + "=" + totales[4].getText()
+                    + " " + titulosTotales[5].getText() + "=" + totales[5].getText());
         } finally {
             limpiar();
         }
