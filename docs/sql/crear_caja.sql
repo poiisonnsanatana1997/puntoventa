@@ -22,7 +22,7 @@
 --  IMPORTANTE: guardar en UTF-8 y ejecutar como root, eligiendo la base:
 --      mysql -D puntoventa_folio --default-character-set=utf8mb4 -u root -p < crear_caja.sql
 --
---  (en la tienda la base se llama 'puntoventa')
+--  (en la tienda la base se llama 'puntoventa2')
 --
 --  Este script es idempotente: se puede correr las veces que sea.
 -- ============================================================================
@@ -32,7 +32,7 @@ SET NAMES utf8mb4;
 --  La base se elige al ejecutar, para que el mismo script sirva para la
 --  base de desarrollo (puntoventa_folio) y para la de la tienda (puntoventa):
 --
---      mysql -D puntoventa --default-character-set=utf8mb4 -u root -p < crear_caja.sql
+--      mysql -D puntoventa2 --default-character-set=utf8mb4 -u root -p < crear_caja.sql
 --
 --  Si se ejecuta sin elegir base, MySQL avisa "No database selected" y no se
 --  toca ninguna: es preferible a tocar la base equivocada.

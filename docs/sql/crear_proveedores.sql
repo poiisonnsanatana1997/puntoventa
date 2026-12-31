@@ -12,13 +12,13 @@
 --  dar de alta.
 --
 --  IMPORTANTE: guardar en UTF-8 y ejecutar con
---      mysql -D puntoventa --default-character-set=utf8mb4 -u root -p < crear_proveedores.sql
+--      mysql -D puntoventa2 --default-character-set=utf8mb4 -u root -p < crear_proveedores.sql
 --
 --  La base se elige al ejecutar, para que el mismo script sirva para la de
 --  desarrollo (puntoventa_folio) y para la de la tienda (puntoventa):
 --
 --      mysql -D puntoventa_folio ...   (desarrollo)
---      mysql -D puntoventa    ...   (tienda)
+--      mysql -D puntoventa2   ...   (tienda)
 --
 --  Este script es idempotente: se puede volver a ejecutar sin romper nada.
 -- ============================================================================

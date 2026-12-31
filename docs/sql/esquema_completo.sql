@@ -12,7 +12,7 @@
 --    b) la base VIEJA de la tienda: la completa sin perder datos
 --
 --  COMO SE USA:
---      mysql -D puntoventa --default-character-set=utf8mb4 -u root -p < esquema_completo.sql
+--      mysql -D puntoventa2 --default-character-set=utf8mb4 -u root -p < esquema_completo.sql
 --
 --  IMPORTANTE:
 --    - Guardar este archivo en UTF-8: la columna de la contrasena lleva ñ.
@@ -22,7 +22,7 @@
 --      use. La version vieja sigue funcionando con este esquema.
 --
 --  La base se elige al ejecutar, para que el mismo script sirva para la de
---  desarrollo (puntoventa_folio) y para la de la tienda (puntoventa).
+--  desarrollo (puntoventa_folio) y para la de la tienda (puntoventa2).
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -354,13 +354,9 @@ PREPARE stmt FROM @fk_promos; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 -- ---------------------------------------------------------------------------
 -- 9) USUARIO DE MYSQL PARA LA APP  (opcional)
 --
---    Descomentar, poner una clave fuerte y ejecutar como root. Si el usuario
---    ya existe, solo hay que cambiarle la clave.
---
---  CREATE USER IF NOT EXISTS 'puntoventa_app'@'localhost' IDENTIFIED BY '<CLAVE FUERTE>';
---  ALTER USER 'puntoventa_app'@'localhost' IDENTIFIED BY '<CLAVE FUERTE>';
---  GRANT SELECT, INSERT, UPDATE, DELETE ON `puntoventa`.* TO 'puntoventa_app'@'localhost';
---  FLUSH PRIVILEGES;
+--    Va aparte, en el archivo sql/crear_usuario_app.sql: ahi se pone el
+--    nombre de la base y la clave, y si el usuario ya existe no se le toca
+--    la clave (para no dejar la app sin conexion sin querer).
 -- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------

@@ -13,7 +13,7 @@
 --    puede guardar (el INSERT lleva folio).
 --
 --  COMO SE USA:
---      mysql -D puntoventa --default-character-set=utf8mb4 -u root -p < migracion_produccion.sql
+--      mysql -D puntoventa2 --default-character-set=utf8mb4 -u root -p < migracion_produccion.sql
 --
 --  IMPORTANTE:
 --    - Guardar este archivo en UTF-8: la columna lleva ñ.

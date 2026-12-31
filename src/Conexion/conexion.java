@@ -15,7 +15,7 @@ import javax.swing.JOptionPane;
  */
 public class conexion {
     private static final String CONFIG_FILE = "db.properties";
-    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/puntoventa?useSSL=false";
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/puntoventa2?useSSL=false";
 
     // Cached only after a successful load, so a missing file can be fixed without restarting.
     private static Properties config;
