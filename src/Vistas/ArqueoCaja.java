@@ -13,15 +13,20 @@
  * abre con los datos guardados y el boton dice "Actualizar". Cada usuario
  * solo ve y modifica el suyo.
  *
- * La pantalla es deliberadamente simple. Cuatro campos y un resultado:
+ * La pantalla es deliberadamente simple. Cinco campos y un resultado:
  *
  *     Billetes  ┐
  *     Monedas   ┘--> Efectivo en la caja  ┐
  *     Tarjeta  --------------------------┴--> Hay en la caja
  *
- *     Vendiste en el turno  -  Retiro  =  Deberia haber en la caja
+ *     Fondo  +  Vendiste en el turno  -  Retiro  =  Deberia haber en la caja
  *
  *     Diferencia = Hay - Deberia
+ *
+ * El fondo de caja es la base con la que se abrio la gaveta (el cambio para
+ * dar vuelto). Va aparte del efectivo contado: es dinero que hay en la caja
+ * pero que no es venta, asi que se suma al esperado. Si no se tiene en
+ * cuenta, la caja siempre aparece con "sobran" la base.
  *
  * El conteo de efectivo es por TOTALES (no por denominacion): total de
  * billetes y total de monedas.
@@ -73,7 +78,9 @@ public class ArqueoCaja extends JDialog {
     /** Datos del registro guardado (si esEdicion). */
     private ArqueoRegistro.Registro registro;
 
-    // ---- los 4 campos ----
+    // ---- los 5 campos ----
+    /** Fondo de caja: la base con la que se abrio la gaveta. */
+    private final JTextField campoFondo = new JTextField();
     private final JTextField campoBilletes = new JTextField();
     private final JTextField campoMonedas = new JTextField();
     private final JTextField campoTarjeta = new JTextField();
@@ -202,6 +209,7 @@ public class ArqueoCaja extends JDialog {
         p.add(fila("Vendiste en el turno", etiquetaMoneda(ventasTurno)));
         p.add(Box.createVerticalStrut(10));
 
+        p.add(fila("Fondo en la gaveta", campoFondo));
         p.add(fila("Billetes", campoBilletes));
         p.add(fila("Monedas", campoMonedas));
         p.add(fila("Cobrado con tarjeta", campoTarjeta));
@@ -272,31 +280,61 @@ public class ArqueoCaja extends JDialog {
     // =====================================================================
 
     private void llenarCampos() {
+        campoFondo.setText(String.valueOf(registro.fondoInicial));
         campoBilletes.setText(String.valueOf(registro.billetes));
         campoMonedas.setText(String.valueOf(registro.monedas));
         campoTarjeta.setText(String.valueOf(registro.tarjeta));
         campoRetiro.setText(String.valueOf(registro.retiro));
     }
 
+    /**
+     * Resultado del cuadre: lo capturado y lo que se espera en la caja.
+     */
+    private static class Cuadre {
+        double fondo;
+        double billetes;
+        double monedas;
+        double efectivo;
+        double tarjeta;
+        double retiro;
+        double deberia;
+        double hay;
+        double diferencia;
+    }
+
+    /**
+     * Calcula el cuadre con lo capturado en el formulario.
+     *
+     * El fondo de caja (la base con la que se abrio la gaveta) se suma al
+     * total vendido: hay dinero en la caja que no es venta.
+     *
+     *     deberia = fondo + ventas del turno - retiro
+     *     hay     = efectivo + tarjeta
+     */
+    private Cuadre calcular() {
+        Cuadre c = new Cuadre();
+        c.fondo = valor(campoFondo);
+        c.billetes = valor(campoBilletes);
+        c.monedas = valor(campoMonedas);
+        c.efectivo = c.billetes + c.monedas;
+        c.tarjeta = valor(campoTarjeta);
+        c.retiro = valor(campoRetiro);
+        c.deberia = ventasTurno + c.fondo - c.retiro;
+        c.hay = c.efectivo + c.tarjeta;
+        c.diferencia = c.hay - c.deberia;
+        return c;
+    }
+
     private void recalcular() {
-        double billetes = valor(campoBilletes);
-        double monedas = valor(campoMonedas);
-        double efectivo = billetes + monedas;
-        double tarjeta = valor(campoTarjeta);
-        double retiro = valor(campoRetiro);
+        Cuadre c = calcular();
 
-        double deberia = ventasTurno - retiro;
-        double hay = efectivo + tarjeta;
-        double diferencia = hay - deberia;
-
-        etiquetaEstado.setText("Diferencia: " + moneda(diferencia) + "   ·   " + estado(diferencia));
-        if (Math.abs(diferencia) < 0.005) {
+        etiquetaEstado.setText("Diferencia: " + moneda(c.diferencia) + "   ·   " + estado(c.diferencia));
+        if (Math.abs(c.diferencia) < 0.005) {
             etiquetaEstado.setForeground(new Color(0, 130, 0));
         } else {
             etiquetaEstado.setForeground(new Color(190, 0, 0));
         }
-        vistaPrevia.setText(armarVistaPrevia(billetes, monedas, efectivo, tarjeta, retiro,
-                deberia, hay, diferencia));
+        vistaPrevia.setText(armarVistaPrevia(c));
         vistaPrevia.setCaretPosition(0);
     }
 
@@ -308,8 +346,7 @@ public class ArqueoCaja extends JDialog {
     }
 
     /** Arma el texto del comprobante, igual que el ticket impreso. */
-    private String armarVistaPrevia(double billetes, double monedas, double efectivo,
-            double tarjeta, double retiro, double deberia, double hay, double diferencia) {
+    private String armarVistaPrevia(Cuadre c) {
         StringBuilder sb = new StringBuilder();
         sb.append("********************************\n");
         sb.append(pad(Config.TicketConfig.getNombre())).append("\n");
@@ -320,16 +357,17 @@ public class ArqueoCaja extends JDialog {
         sb.append(LocalDateTime.now().format(FORMATO_TICKET)).append("\n");
         sb.append("--------------------------------\n");
         sb.append(importe(etiquetaVentas(), ventasTurno)).append("\n");
-        sb.append(importe("  Billetes", billetes)).append("\n");
-        sb.append(importe("  Monedas", monedas)).append("\n");
-        sb.append(importe("  Efectivo en la caja", efectivo)).append("\n");
-        sb.append(importe("Cobrado con tarjeta", tarjeta)).append("\n");
-        sb.append(importe("Sacaste de la caja", retiro)).append("\n");
+        sb.append(importe("Fondo en la gaveta", c.fondo)).append("\n");
+        sb.append(importe("  Billetes", c.billetes)).append("\n");
+        sb.append(importe("  Monedas", c.monedas)).append("\n");
+        sb.append(importe("  Efectivo en la caja", c.efectivo)).append("\n");
+        sb.append(importe("Cobrado con tarjeta", c.tarjeta)).append("\n");
+        sb.append(importe("Sacaste de la caja", c.retiro)).append("\n");
         sb.append("--------------------------------\n");
-        sb.append(importe("Deberia haber", deberia)).append("\n");
-        sb.append(importe("Hay en la caja", hay)).append("\n");
-        sb.append(importe("Diferencia", diferencia)).append("\n");
-        sb.append(estadoSinIcono(diferencia)).append("\n");
+        sb.append(importe("Deberia haber", c.deberia)).append("\n");
+        sb.append(importe("Hay en la caja", c.hay)).append("\n");
+        sb.append(importe("Diferencia", c.diferencia)).append("\n");
+        sb.append(estadoSinIcono(c.diferencia)).append("\n");
         sb.append("--------------------------------\n");
         sb.append("********************************\n");
         sb.append("      GRACIAS POR VISITAR       \n");
@@ -376,7 +414,8 @@ public class ArqueoCaja extends JDialog {
             public void removeUpdate(DocumentEvent e) { recalcular(); }
             public void changedUpdate(DocumentEvent e) { recalcular(); }
         };
-        for (JTextField c : new JTextField[]{campoBilletes, campoMonedas, campoTarjeta, campoRetiro}) {
+        for (JTextField c : new JTextField[]{
+                campoFondo, campoBilletes, campoMonedas, campoTarjeta, campoRetiro}) {
             c.getDocument().addDocumentListener(listener);
         }
     }
@@ -386,18 +425,17 @@ public class ArqueoCaja extends JDialog {
     // =====================================================================
 
     private void guardar() {
-        double billetes = valor(campoBilletes);
-        double monedas = valor(campoMonedas);
-        double efectivo = billetes + monedas;
-        double tarjeta = valor(campoTarjeta);
-        double retiro = valor(campoRetiro);
-        double deberia = ventasTurno - retiro;
-        double hay = efectivo + tarjeta;
-        double diferencia = hay - deberia;
+        Cuadre c = calcular();
 
-        if (efectivo == 0 && tarjeta == 0) {
+        if (c.efectivo == 0 && c.tarjeta == 0) {
             JOptionPane.showMessageDialog(this,
                     "Captura al menos el total de billetes o el de monedas",
+                    "Arqueo de caja", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (c.fondo < 0) {
+            JOptionPane.showMessageDialog(this,
+                    "El fondo de caja no puede ser negativo",
                     "Arqueo de caja", JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -407,21 +445,21 @@ public class ArqueoCaja extends JDialog {
         r.dia = dia;
         r.fecha = LocalDateTime.now();
         r.ventasTurno = ventasTurno;
-        r.fondoInicial = 0;
-        r.retiro = retiro;
-        r.billetes = billetes;
-        r.monedas = monedas;
-        r.efectivo = efectivo;
-        r.tarjeta = tarjeta;
-        r.totalContado = hay;
-        r.diferencia = diferencia;
+        r.fondoInicial = c.fondo;
+        r.retiro = c.retiro;
+        r.billetes = c.billetes;
+        r.monedas = c.monedas;
+        r.efectivo = c.efectivo;
+        r.tarjeta = c.tarjeta;
+        r.totalContado = c.hay;
+        r.diferencia = c.diferencia;
 
         try {
             ArqueoRegistro.guardar(r);
             JOptionPane.showMessageDialog(this,
-                    Math.abs(diferencia) < 0.005
+                    Math.abs(c.diferencia) < 0.005
                         ? "Arqueo guardado. La caja CUADRA."
-                        : "Arqueo guardado con diferencia de " + moneda(diferencia) + ".",
+                        : "Arqueo guardado con diferencia de " + moneda(c.diferencia) + ".",
                     "Arqueo de caja", JOptionPane.INFORMATION_MESSAGE);
             dispose();
         } catch (Exception e) {
@@ -439,28 +477,22 @@ public class ArqueoCaja extends JDialog {
 
     /** Imprime el comprobante con lo que hay en el formulario. */
     private void imprimirComprobante() {
-        double billetes = valor(campoBilletes);
-        double monedas = valor(campoMonedas);
-        double efectivo = billetes + monedas;
-        double tarjeta = valor(campoTarjeta);
-        double retiro = valor(campoRetiro);
-        double deberia = ventasTurno - retiro;
-        double hay = efectivo + tarjeta;
-        double diferencia = hay - deberia;
+        Cuadre c = calcular();
 
         imprimirarqueo t = new imprimirarqueo();
         t.usuario = nombreUsuario();
         t.fechaHora = LocalDateTime.now();
         t.etiquetaVentas = etiquetaVentas();
         t.vendiste = ventasTurno;
-        t.billetes = billetes;
-        t.monedas = monedas;
-        t.efectivo = efectivo;
-        t.tarjeta = tarjeta;
-        t.retiro = retiro;
-        t.deberia = deberia;
-        t.hay = hay;
-        t.diferencia = diferencia;
+        t.fondo = c.fondo;
+        t.billetes = c.billetes;
+        t.monedas = c.monedas;
+        t.efectivo = c.efectivo;
+        t.tarjeta = c.tarjeta;
+        t.retiro = c.retiro;
+        t.deberia = c.deberia;
+        t.hay = c.hay;
+        t.diferencia = c.diferencia;
         t.imprimir();
     }
 

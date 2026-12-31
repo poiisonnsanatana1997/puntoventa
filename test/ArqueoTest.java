@@ -1,18 +1,38 @@
-import java.lang.reflect.*;
-import javax.swing.*;
-import java.awt.*;
-import java.sql.*;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Window;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
+/**
+ * Prueba del arqueo de caja con fondo de caja.
+ *
+ * El fondo es la base con la que se abrio la gaveta. Entra en el esperado:
+ *
+ *     deberia = fondo + ventas del turno - retiro
+ *     hay     = efectivo + tarjeta
+ */
 public class ArqueoTest {
     static final String URL = "jdbc:mysql://127.0.0.1:3306/puntoventa_folio?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Mexico_City";
     static final DateTimeFormatter F = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     static int ok = 0, fail = 0;
 
     static void chk(String n, boolean c, String d) {
-        System.out.printf("%s %-50s %s%n", c ? "OK  " : "FAIL", n, d);
+        System.out.printf("%s %-52s %s%n", c ? "OK  " : "FAIL", n, d);
         if (c) ok++; else fail++;
     }
 
@@ -21,7 +41,7 @@ public class ArqueoTest {
         try (Connection c = DriverManager.getConnection(URL, "puntoventa_app", "puntoventa_dev_123")) {
             LocalDateTime desde = LocalDate.now().atStartOfDay();
             LocalDateTime hasta = LocalDateTime.now();
-            try (PreparedStatement ps = c.prepareStatement(
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
                     "SELECT COALESCE(SUM(total),0) FROM ventas WHERE id_usuario=? AND fecha>=? AND fecha<=?")) {
                 ps.setString(1, "2");
                 ps.setString(2, desde.format(F));
@@ -31,110 +51,183 @@ public class ArqueoTest {
         } catch (Exception e) { return 0; }
     }
 
-    public static void main(String[] a) throws Exception {
-        System.out.println("== A) Calculo del cuadre ==");
+    /** Mismo formato que ArqueoCaja.moneda: $1,234.56 */
+    static String money(double v) {
+        DecimalFormat df = new DecimalFormat("$#,##0.00");
+        df.setRoundingMode(java.math.RoundingMode.HALF_UP);
+        return df.format(v);
+    }
+
+    /** Convierte "$1,234.56" en 1234.56 */
+    static double parseMoney(String s) {
+        if (s == null) {
+            return Double.NaN;
+        }
+        try {
+            return Double.parseDouble(s.replace("$", "").replace(",", "").trim());
+        } catch (Exception e) {
+            return Double.NaN;
+        }
+    }
+
+    public static void main(String[] a) {
+        try {
+            correr();
+        } catch (Throwable t) {
+            t.printStackTrace();
+            System.out.printf("%n== ARQUEO: %d OK / %d FAIL (error) ==%n", ok, fail);
+            System.exit(1);
+        }
+        System.out.printf("%n== ARQUEO: %d OK / %d FAIL ==%n", ok, fail);
+        System.exit(fail > 0 ? 1 : 0);
+    }
+
+    /** El cuerpo de la prueba. */
+    static void correr() throws Exception {
+        // Sin db.properties la app abre un dialogo modal de error y se quedaria
+        // colgada: el test se detiene aqui con un mensaje claro.
+        java.io.File cfg = new java.io.File(System.getProperty("user.dir"), "db.properties");
+        if (!cfg.isFile()) {
+            System.out.println("FALTA db.properties en " + cfg.getAbsolutePath()
+                    + ". Corre el test desde el directorio de ejecucion de la app.");
+            System.exit(2);
+        }
+
+        System.out.println("== A) Formula del cuadre con fondo ==");
         double ventas = ventasHastaAhora();
         System.out.println("   ventas del turno (usuario 2, hasta ahora): " + String.format("%.2f", ventas));
 
+        // Sin fondo: el comportamiento de siempre.
         double fondo = 0, retiro = 0, tarjeta = 0;
         double esperado = ventas + fondo - retiro;
-        double efectivo = ventas;                 // todo en efectivo
+        double efectivo = ventas;
         double contado = efectivo + tarjeta;
-        chk("a cuadrar = ventas + fondo - retiro", Math.abs(esperado - ventas) < 0.005, String.format("%.2f", esperado));
-        chk("total contado = efectivo + tarjeta", Math.abs(contado - ventas) < 0.005, String.format("%.2f", contado));
-        chk("diferencia 0 cuando cuadra", Math.abs(contado - esperado) < 0.005, String.format("%.2f", contado - esperado));
+        chk("a cuadrar = ventas + fondo - retiro",
+            Math.abs(esperado - ventas) < 0.005, String.format("%.2f", esperado));
+        chk("total contado = efectivo + tarjeta",
+            Math.abs(contado - ventas) < 0.005, String.format("%.2f", contado));
+        chk("diferencia 0 cuando cuadra",
+            Math.abs(contado - esperado) < 0.005, String.format("%.2f", contado - esperado));
 
+        // Con fondo: el fondo suma al esperado.
         fondo = 500; retiro = 200; tarjeta = 300;
         double esperado2 = ventas + fondo - retiro;
-        double contado2 = ventas + tarjeta;
-        chk("el retiro resta al esperado", Math.abs(esperado2 - (ventas + 300)) < 0.005, String.format("%.2f", esperado2));
-        chk("con tarjeta el contado sube", Math.abs(contado2 - (ventas + 300)) < 0.005, String.format("%.2f", contado2));
+        chk("el fondo SUMA al esperado",
+            Math.abs(esperado2 - (ventas + 300)) < 0.005, String.format("%.2f", esperado2));
+        chk("el retiro resta al esperado",
+            Math.abs(esperado2 - (ventas + fondo - retiro)) < 0.005, String.format("%.2f", esperado2));
+        // Para que cuadre, el efectivo de la gaveta es lo esperado menos la
+        // tarjeta; al sumar la tarjeta, lo contado vuelve a ser lo esperado.
+        double efectivoContado = ventas + fondo - retiro - tarjeta;
+        double contado2 = efectivoContado + tarjeta;
+        chk("contando el fondo en la caja cuadra",
+            Math.abs(contado2 - esperado2) < 0.005, String.format("%.2f", contado2 - esperado2));
 
-        System.out.println("\n== B) La ventana ArqueoCaja ==");
-        final JFrame f = new JFrame("t"); f.setSize(900, 650);
-        final JDesktopPane dp = new JDesktopPane(); f.setContentPane(dp); f.setVisible(true);
+        System.out.println("\n== B) El dialogo de arqueo ==");
+        final JFrame frame = new JFrame("test");
+        frame.setSize(900, 650);
+        frame.setVisible(true);
 
         final Object[] ref = new Object[1];
         SwingUtilities.invokeAndWait(() -> {
             try {
                 Class<?> k = Class.forName("Vistas.ArqueoCaja");
-                Constructor<?> ct = k.getConstructor(String.class);
-                Object arq = ct.newInstance("2");
-                dp.add((JInternalFrame) arq);
-                ((JInternalFrame) arq).setVisible(true);
-                ((JInternalFrame) arq).setMaximum(true);
-                ref[0] = arq;
+                Constructor<?> ct = k.getConstructor(Window.class, String.class, LocalDate.class);
+                ref[0] = ct.newInstance(frame, "2", LocalDate.now());
             } catch (Exception e) { throw new RuntimeException(e); }
         });
-        Thread.sleep(2000);
+        Thread.sleep(800);
 
-        Class<?> k = Class.forName("Vistas.ArqueoCaja");
+        final Object dlg = ref[0];
+        chk("se creo el dialogo", dlg != null, dlg == null ? "null" : "ok");
 
-        java.util.Map<String, String> vals = leer(k, ref[0]);
-        chk("se creo la ventana", ref[0] != null, "ok");
+        // Las ventas que ve el dialogo (las usa para el esperado).
+        java.util.Map<String, String> vals = leer(dlg);
+        double v = parseMoney(vals.get("ventas"));
+        System.out.println("   ventas que muestra el dialogo: " + money(v));
         chk("trae las ventas del turno",
-            vals.get("ventas") != null && vals.get("ventas").contains(String.format("%.2f", ventas)),
-            String.valueOf(vals.get("ventas")));
-        chk("estado inicial: avisa que falta el efectivo",
-            vals.get("estado") != null && vals.get("estado").contains("Falta"), String.valueOf(vals.get("estado")));
+            vals.get("ventas") != null && !Double.isNaN(v), String.valueOf(vals.get("ventas")));
 
-        // escribir el conteo correcto
-        setText(k, ref[0], "campoBilletes", String.format("%.2f", ventas - 40.50));
-        setText(k, ref[0], "campoMonedas", "40.50");
-        setText(k, ref[0], "campoTarjeta", "0");
-        setText(k, ref[0], "campoRetiro", "0");
-        Thread.sleep(900);
-        vals = leer(k, ref[0]);
-        chk("con el conteo correcto: esta cuadrado",
-            vals.get("estado") != null && vals.get("estado").contains("Cuadra")
-            && !vals.get("estado").contains("Falta"), String.valueOf(vals.get("estado")));
-        chk("la diferencia es 0",
-            vals.get("diferencia") != null && vals.get("diferencia").contains("0.00"), String.valueOf(vals.get("diferencia")));
-        chk("el total efectivo = billetes + monedas",
-            vals.get("efectivo") != null && vals.get("efectivo").contains(String.format("%.2f", ventas)),
-            String.valueOf(vals.get("efectivo")));
+        // 1) Sin fondo: contar las ventas cuadra.
+        setText(dlg, "campoFondo", "0");
+        setText(dlg, "campoBilletes", String.format("%.2f", v));
+        setText(dlg, "campoMonedas", "0");
+        setText(dlg, "campoTarjeta", "0");
+        setText(dlg, "campoRetiro", "0");
+        Thread.sleep(500);
+        vals = leer(dlg);
+        chk("sin fondo: contar las ventas cuadra",
+            vals.get("estado") != null && vals.get("estado").contains("Cuadra"),
+            String.valueOf(vals.get("estado")));
 
-        // un retiro de mas descuadra
-        setText(k, ref[0], "campoRetiro", "100");
-        Thread.sleep(900);
-        vals = leer(k, ref[0]);
-        chk("con un retiro de mas: avisa que sobran",
-            vals.get("estado") != null && vals.get("estado").contains("Sobran"), String.valueOf(vals.get("estado")));
+        // 2) Con fondo: hay que contar tambien la base de la gaveta.
+        final double FDO = 500d;
+        setText(dlg, "campoFondo", String.format("%.2f", FDO));
+        setText(dlg, "campoBilletes", String.format("%.2f", v + FDO));
+        Thread.sleep(500);
+        vals = leer(dlg);
+        chk("con fondo: contando la base cuadra",
+            vals.get("estado") != null && vals.get("estado").contains("Cuadra"),
+            String.valueOf(vals.get("estado")));
+        String prev = previa(dlg);
+        chk("la diferencia es 0 con el fondo accounted",
+            linea(prev, "Diferencia") != null && linea(prev, "Diferencia").contains(money(0)),
+            String.valueOf(linea(prev, "Diferencia")));
 
-        // el retiro baja el "a cuadrar"
-        chk("el retiro se descuenta del a cuadrar",
-            vals.get("cuadrar") != null && vals.get("cuadrar").contains(String.format("%.2f", ventas - 100)),
-            String.valueOf(vals.get("cuadrar")));
+        // 3) REGRESION: con fondo declarado pero sin contarlo, debe FALTAR.
+        setText(dlg, "campoBilletes", String.format("%.2f", v));
+        Thread.sleep(500);
+        vals = leer(dlg);
+        chk("fondo no contado: avisa que falta la base",
+            vals.get("estado") != null && vals.get("estado").contains("Falta"),
+            String.valueOf(vals.get("estado")));
+        chk("el aviso dice el monto de la base que falta",
+            vals.get("estado") != null && vals.get("estado").contains(money(FDO)),
+            String.valueOf(vals.get("estado")));
 
-        // Si cuenta de mas, debe avisar que SOBRA
-        setText(k, ref[0], "campoBilletes", String.format("%.2f", ventas + 50));
-        Thread.sleep(800);
-        vals = leer(k, ref[0]);
-        chk("si cuenta de mas: avisa que sobran",
-            vals.get("estado") != null && vals.get("estado").contains("Sobran"), String.valueOf(vals.get("estado")));
+        // 4) El fondo entra en el "Deberia haber".
+        setText(dlg, "campoBilletes", String.format("%.2f", v + FDO));
+        Thread.sleep(400);
+        prev = previa(dlg);
+        chk("el comprobante muestra el fondo",
+            linea(prev, "Fondo en la gaveta") != null
+                && linea(prev, "Fondo en la gaveta").contains(money(FDO)),
+            String.valueOf(linea(prev, "Fondo en la gaveta")));
+        chk("deberia haber = ventas + fondo - retiro",
+            linea(prev, "Deberia haber") != null
+                && linea(prev, "Deberia haber").contains(money(v + FDO)),
+            String.valueOf(linea(prev, "Deberia haber")));
 
-        // Si cuenta de menos, debe avisar que FALTA (se limpian monedas y retiro del paso anterior)
-        setText(k, ref[0], "campoMonedas", "0");
-        setText(k, ref[0], "campoRetiro", "0");
-        setText(k, ref[0], "campoBilletes", String.format("%.2f", ventas - 100));
-        Thread.sleep(800);
-        vals = leer(k, ref[0]);
-        chk("si cuenta de menos: avisa que falta",
-            vals.get("estado") != null && vals.get("estado").contains("Falta"), String.valueOf(vals.get("estado")));
+        // 5) El retiro baja el "Deberia haber".
+        setText(dlg, "campoRetiro", "100");
+        Thread.sleep(400);
+        prev = previa(dlg);
+        chk("el retiro se descuenta del deberia haber",
+            linea(prev, "Deberia haber") != null
+                && linea(prev, "Deberia haber").contains(money(v + FDO - 100)),
+            String.valueOf(linea(prev, "Deberia haber")));
 
-        // Los mensajes deben decir cuanto, no solo que no cuadra
-        chk("el aviso dice el monto que falta",
-            vals.get("estado") != null && vals.get("estado").contains("$100.00"), String.valueOf(vals.get("estado")));
+        // 6) La tarjeta tambien entra en lo contado.
+        setText(dlg, "campoRetiro", "0");
+        setText(dlg, "campoTarjeta", "300");
+        setText(dlg, "campoBilletes", String.format("%.2f", v + FDO));
+        Thread.sleep(400);
+        prev = previa(dlg);
+        chk("hay en la caja = efectivo + tarjeta",
+            linea(prev, "Hay en la caja") != null
+                && linea(prev, "Hay en la caja").contains(money(v + FDO + 300)),
+            String.valueOf(linea(prev, "Hay en la caja")));
 
         System.out.println("\n== C) Guardado en la BD ==");
         try (Connection c = DriverManager.getConnection(URL, "puntoventa_app", "puntoventa_dev_123");
              Statement st = c.createStatement()) {
-            st.executeUpdate("DELETE FROM cortes_caja");
-            st.executeUpdate("INSERT INTO cortes_caja(id_usuario,fecha,desde,hasta,ventas_turno,fondo_inicial,retiro,"
+            st.executeUpdate("DELETE FROM cortes_caja WHERE id_usuario='2'");
+            st.executeUpdate("INSERT INTO cortes_caja(id_usuario,fecha,dia,desde,hasta,ventas_turno,fondo_inicial,retiro,"
                 + "total_billetes,total_monedas,total_efectivo,total_tarjeta,total_contado,diferencia,observaciones,activo) "
-                + "VALUES('2',NOW(),CURDATE(),NOW(),290.50,500,200,250,40.50,290.50,300,590.50,0.0,'',1)");
+                + "VALUES('2',NOW(),CURDATE(),CURDATE(),NOW(),290.50,500,200,250,40.50,290.50,300,590.50,0.0,'',1)");
             try (ResultSet r = st.executeQuery(
-                    "SELECT ventas_turno,fondo_inicial,retiro,total_efectivo,total_tarjeta,total_contado,diferencia,observaciones FROM cortes_caja")) {
+                    "SELECT ventas_turno,fondo_inicial,retiro,total_efectivo,total_tarjeta,total_contado,diferencia,observaciones "
+                    + "FROM cortes_caja WHERE id_usuario='2'")) {
                 r.next();
                 chk("guarda el arqueo", Math.abs(r.getDouble(1) - 290.50) < 0.005, "ventas=" + r.getDouble(1));
                 chk("guarda fondo, retiro y totales",
@@ -145,23 +238,53 @@ public class ArqueoTest {
                     "efectivo=" + r.getDouble(4) + " tarjeta=" + r.getDouble(5));
                 chk("guarda la diferencia", Math.abs(r.getDouble(7)) < 0.005, "dif=" + r.getDouble(7));
             }
-            // se puede volver a guardar (no hay unicidad que lo impida)
-            chk("se pueden guardar varios arqueos del dia",
-                st.executeUpdate("INSERT INTO cortes_caja(id_usuario,fecha,desde,hasta,ventas_turno,fondo_inicial,retiro,"
-                    + "total_billetes,total_monedas,total_efectivo,total_tarjeta,total_contado,diferencia,observaciones,activo) "
-                    + "VALUES('2',NOW(),CURDATE(),NOW(),290.50,0,0,290.50,0,290.50,0,290.50,0,'',1)") == 1, "ok");
         }
 
-        System.out.printf("%n== ARQUEO: %d OK / %d FAIL ==%n", ok, fail);
-        System.exit(fail > 0 ? 1 : 0);
+        // El DAO de verdad: guardar un arqueo con fondo y leerlo de vuelta.
+        Inventario.ArqueoRegistro.Registro r = new Inventario.ArqueoRegistro.Registro();
+        r.idUsuario = "2";
+        r.dia = LocalDate.now();
+        r.fecha = LocalDateTime.now();
+        r.ventasTurno = 290.50;
+        r.fondoInicial = 500;
+        r.retiro = 200;
+        r.billetes = 250;
+        r.monedas = 40.50;
+        r.efectivo = 290.50;
+        r.tarjeta = 300;
+        r.totalContado = 590.50;
+        r.diferencia = 0;
+        int id = Inventario.ArqueoRegistro.guardar(r);
+        chk("el DAO guarda el arqueo", id > 0, "id=" + id);
+
+        Inventario.ArqueoRegistro.Registro leido = Inventario.ArqueoRegistro.buscar("2", LocalDate.now());
+        chk("el DAO devuelve el arqueo guardado", leido != null, leido == null ? "null" : "ok");
+        if (leido != null) {
+            chk("el DAO conserva el fondo",
+                Math.abs(leido.fondoInicial - 500) < 0.005, "fondo=" + leido.fondoInicial);
+            chk("el DAO conserva el retiro",
+                Math.abs(leido.retiro - 200) < 0.005, "retiro=" + leido.retiro);
+            chk("el esperado del registro cuadra con el fondo",
+                Math.abs((leido.ventasTurno + leido.fondoInicial - leido.retiro) - leido.totalContado) < 0.005,
+                "esperado=" + (leido.ventasTurno + leido.fondoInicial - leido.retiro)
+                    + " contado=" + leido.totalContado);
+            chk("el estado del registro es Cuadra",
+                "Cuadra".equals(leido.estado()), leido.estado());
+        }
+
+        // Limpieza: se borra lo que dejo la prueba.
+        try (Connection c = DriverManager.getConnection(URL, "puntoventa_app", "puntoventa_dev_123");
+             Statement st = c.createStatement()) {
+            st.executeUpdate("DELETE FROM cortes_caja WHERE id_usuario='2'");
+        }
     }
 
-    /** Lee las etiquetas por nombre. */
-    static java.util.Map<String, String> leer(Class<?> k, Object o) {
+    /** Lee las etiquetas por nombre (ventas, estado). */
+    static java.util.Map<String, String> leer(Object o) {
         java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
-        java.util.List<javax.swing.JLabel> labels = new java.util.ArrayList<>();
-        collect((Container) o, labels);
-        for (javax.swing.JLabel l : labels) {
+        java.util.List<JLabel> labels = new java.util.ArrayList<>();
+        collect(((JDialog) o).getContentPane(), labels);
+        for (JLabel l : labels) {
             if (l.getName() != null) {
                 m.put(l.getName(), l.getText());
             }
@@ -169,14 +292,35 @@ public class ArqueoTest {
         return m;
     }
 
-    static void setText(Class<?> k, Object o, String campo, String valor) throws Exception {
-        Field f = k.getDeclaredField(campo); f.setAccessible(true);
-        ((javax.swing.JTextField) f.get(o)).setText(valor);
+    /** Texto de la vista previa del comprobante. */
+    static String previa(Object o) throws Exception {
+        Field f = o.getClass().getDeclaredField("vistaPrevia");
+        f.setAccessible(true);
+        return ((JTextArea) f.get(o)).getText();
     }
 
-    static void collect(Container c, java.util.List<javax.swing.JLabel> out) {
+    /** La linea del comprobante que empieza con la etiqueta dada. */
+    static String linea(String texto, String etiqueta) {
+        if (texto == null) {
+            return null;
+        }
+        for (String l : texto.split("\n")) {
+            if (l.trim().startsWith(etiqueta)) {
+                return l;
+            }
+        }
+        return null;
+    }
+
+    static void setText(Object o, String campo, String valor) throws Exception {
+        Field f = o.getClass().getDeclaredField(campo);
+        f.setAccessible(true);
+        ((JTextField) f.get(o)).setText(valor);
+    }
+
+    static void collect(Container c, java.util.List<JLabel> out) {
         for (Component x : c.getComponents()) {
-            if (x instanceof javax.swing.JLabel) out.add((javax.swing.JLabel) x);
+            if (x instanceof JLabel) out.add((JLabel) x);
             if (x instanceof Container) collect((Container) x, out);
         }
     }

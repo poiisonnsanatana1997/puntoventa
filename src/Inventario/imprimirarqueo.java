@@ -37,6 +37,8 @@ public class imprimirarqueo {
     /** Etiqueta de la linea de ventas: "Vendiste hoy" o "Vendiste 28/12/2026". */
     public String etiquetaVentas = "Vendiste hoy";
     public double vendiste = 0;
+    /** Fondo de caja: la base con la que se abrio la gaveta. */
+    public double fondo = 0;
     public double billetes = 0;
     public double monedas = 0;
     public double efectivo = 0;
@@ -122,6 +124,9 @@ public class imprimirarqueo {
                 // ---- El conteo ----
                 g2d.drawString("Vendiste hoy", 0, y);
                 g2d.drawString(moneda(vendiste), getRightAlignedX(moneda(vendiste), (int) width, metrics), y);
+                y += yShift;
+                g2d.drawString("Fondo en la gaveta", 0, y);
+                g2d.drawString(moneda(fondo), getRightAlignedX(moneda(fondo), (int) width, metrics), y);
                 y += yShift;
                 g2d.drawString("  Billetes", 0, y);
                 g2d.drawString(moneda(billetes), getRightAlignedX(moneda(billetes), (int) width, metrics), y);
@@ -227,12 +232,13 @@ public class imprimirarqueo {
                 ? "Vendiste hoy"
                 : "Vendiste " + r.dia.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         t.vendiste = r.ventasTurno;
+        t.fondo = r.fondoInicial;
         t.billetes = r.billetes;
         t.monedas = r.monedas;
         t.efectivo = r.efectivo;
         t.tarjeta = r.tarjeta;
         t.retiro = r.retiro;
-        t.deberia = r.ventasTurno - r.retiro;
+        t.deberia = r.fondoInicial + r.ventasTurno - r.retiro;
         t.hay = r.totalContado;
         t.diferencia = r.diferencia;
         t.leyenda = leyenda;
