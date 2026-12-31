@@ -1,0 +1,6 @@
+# Logs y capturas del servidor
+/logs/
+/*.png
+
+# Clave del VNC: se crea en local, no se sube
+.vnc-pass

@@ -83,3 +83,13 @@ jar tf dist/PuntoVenta.jar | grep imagenes
 ```
 
 **El manifest.mf debe tener Main-Class: Vistas.Login para iniciar por Login.**
+
+## Scripts del servidor
+
+En Linux el trabajo con la app (build, ejecucion en display virtual, capturas
+y acceso remoto) se hace con los scripts de `scripts/`. Cada uno documenta su
+uso en su cabecera y el detalle esta en `scripts/README.md`.
+
+**Las claves no se versionan.** El VNC usa `VNC_PASS` o el archivo local
+`.vnc-pass` (esta en `.gitignore`). `db.properties` y `ticket.properties`
+tampoco: solo existen las plantillas `.example`.
