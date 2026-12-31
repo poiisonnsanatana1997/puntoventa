@@ -32,6 +32,11 @@
 
 SET NAMES utf8mb4;
 
+-- Libera cualquier bloqueo de tablas que haya quedado de un import anterior
+-- que fallo a medias. Sin esto, MySQL responde con el error 1100:
+--   "Table 'x' was not locked with LOCK TABLES"
+UNLOCK TABLES;
+
 -- ---------------------------------------------------------------------------
 -- 1) PROVEEDORES
 -- ---------------------------------------------------------------------------

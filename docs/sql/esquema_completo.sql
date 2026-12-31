@@ -29,6 +29,11 @@
 SET NAMES utf8mb4;
 SET SESSION group_concat_max_len = 8192;
 
+-- Libera cualquier bloqueo de tablas que haya quedado de un import anterior
+-- que fallo a medias. Sin esto, MySQL responde con el error 1100:
+--   "Table 'x' was not locked with LOCK TABLES"
+UNLOCK TABLES;
+
 -- Modo de actualizacion segura apagado SOLO durante este script.
 -- MySQL Workbench lo enciende por defecto, y con el error 1175 detiene el
 -- script en los UPDATE que no llevan WHERE (el de usuario es el primero).
