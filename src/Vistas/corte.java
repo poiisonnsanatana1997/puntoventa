@@ -50,8 +50,8 @@ public class corte extends javax.swing.JInternalFrame {
     // ---- Pestana de arqueos ----
     /** Tabla con el arqueo del usuario de la sesion (solo el suyo). */
     private final DefaultTableModel modeloArqueos = new DefaultTableModel(
-            new Object[]{"Hora", "Vendiste", "Efectivo", "Tarjeta", "Retiro",
-                         "Hay en caja", "Diferencia", "Estado"}, 0) {
+            new Object[]{"Fecha/hora", "Fondo", "Billetes", "Monedas", "Tarjeta",
+                         "Retiro", "Venta", "Diferencia"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -402,6 +402,7 @@ public class corte extends javax.swing.JInternalFrame {
 
         tablaArqueos.setRowHeight(26);
         tablaArqueos.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        tablaArqueos.getColumnModel().getColumn(0).setPreferredWidth(160);
         javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(tablaArqueos);
         p.add(scroll, BorderLayout.CENTER);
 
@@ -437,14 +438,14 @@ public class corte extends javax.swing.JInternalFrame {
             for (ArqueoRegistro.Registro r : ArqueoRegistro.listar(usuario, dia)) {
                 arqueos.add(r);
                 modeloArqueos.addRow(new Object[]{
-                    r.fecha == null ? "" : r.fecha.format(DateTimeFormatter.ofPattern("HH:mm:ss")),
-                    formatoMoneda((float) r.ventasTurno),
-                    formatoMoneda((float) r.efectivo),
+                    r.fecha == null ? "" : r.fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")),
+                    formatoMoneda((float) r.fondoInicial),
+                    formatoMoneda((float) r.billetes),
+                    formatoMoneda((float) r.monedas),
                     formatoMoneda((float) r.tarjeta),
                     formatoMoneda((float) r.retiro),
-                    formatoMoneda((float) r.totalContado),
-                    formatoMoneda((float) r.diferencia),
-                    textoEstado(r.diferencia)});
+                    formatoMoneda((float) r.ventasTurno),
+                    formatoMoneda((float) r.diferencia)});
             }
             botonArqueoDelDia.setText(arqueos.isEmpty() ? "Registrar arqueo" : "Editar arqueo");
             botonImprimirArqueo.setEnabled(!arqueos.isEmpty());
@@ -453,16 +454,6 @@ public class corte extends javax.swing.JInternalFrame {
                     "Error al leer los arqueos:\n" + e.getMessage(),
                     "Corte", JOptionPane.ERROR_MESSAGE);
         }
-    }
-
-    /** Estado del cuadre: Cuadra / Falta $x / Sobran $x. */
-    private String textoEstado(double diferencia) {
-        if (Math.abs(diferencia) < 0.005) {
-            return "Cuadra";
-        }
-        return diferencia < 0
-                ? "Falta " + formatoMoneda((float) -diferencia)
-                : "Sobran " + formatoMoneda((float) diferencia);
     }
 
     /** Dia seleccionado en el control de fecha (yyyy-MM-dd). */
