@@ -19,15 +19,25 @@
 --  indice unico (id_usuario, dia): si se guarda dos veces el mismo dia, el
 --  segundo guardado ACTUALIZA el registro en vez de crear otro.
 --
---  IMPORTANTE: guardar en UTF-8 y ejecutar con
---      mysql --default-character-set=utf8mb4 -u root -p < crear_caja.sql
+--  IMPORTANTE: guardar en UTF-8 y ejecutar como root, eligiendo la base:
+--      mysql -D puntoventa_folio --default-character-set=utf8mb4 -u root -p < crear_caja.sql
+--
+--  (en la tienda la base se llama 'puntoventa')
 --
 --  Este script es idempotente: se puede correr las veces que sea.
 -- ============================================================================
 
 SET NAMES utf8mb4;
 
-USE `puntoventa_folio`;
+--  La base se elige al ejecutar, para que el mismo script sirva para la
+--  base de desarrollo (puntoventa_folio) y para la de la tienda (puntoventa):
+--
+--      mysql -D puntoventa --default-character-set=utf8mb4 -u root -p < crear_caja.sql
+--
+--  Si se ejecuta sin elegir base, MySQL avisa "No database selected" y no se
+--  toca ninguna: es preferible a tocar la base equivocada.
+--
+--  El usuario de la app no tiene permisos DDL: hay que correrlo como root.
 
 -- ---------------------------------------------------------------------------
 -- 1) Tabla de arqueos
