@@ -36,6 +36,8 @@ public class ArqueoRegistro {
     public static class Registro {
         public int id;
         public String idUsuario = "";
+        /** Nombre del cajero; solo lo llena listarTodos(). */
+        public String nombreUsuario = "";
         public LocalDateTime fecha;
         public LocalDate dia;
         public double ventasTurno;
@@ -104,6 +106,111 @@ public class ArqueoRegistro {
             }
         }
         return lista;
+    }
+
+    /**
+     * Arqueos de uno o de TODOS los usuarios, en un rango de dias.
+     *
+     * A diferencia de listar(), que siempre es del usuario de la sesion,
+     * este metodo existe para el reporte del administrador. Con idUsuario
+     * vacio o null devuelve los arqueos de todos los usuarios.
+     *
+     * @param idUsuario id del usuario; null o vacio = todos
+     * @param desde     primer dia (inclusive); null = sin limite
+     * @param hasta     ultimo dia (inclusive); null = sin limite
+     */
+    public static List<Registro> listarTodos(String idUsuario, LocalDate desde, LocalDate hasta)
+            throws Exception {
+        List<Registro> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+                "SELECT c.id_corte, c.id_usuario, c.fecha, c.dia, c.ventas_turno, c.fondo_inicial, "
+              + "c.retiro, c.total_billetes, c.total_monedas, c.total_efectivo, c.total_tarjeta, "
+              + "c.total_contado, c.diferencia, COALESCE(u.Nombre, c.id_usuario) AS nombre "
+              + "FROM cortes_caja c "
+              + "LEFT JOIN usuario u ON u.id_usuario = c.id_usuario "
+              + "WHERE c.activo = 1");
+        boolean porUsuario = idUsuario != null && !idUsuario.trim().isEmpty();
+        if (porUsuario) {
+            sql.append(" AND c.id_usuario = ?");
+        }
+        if (desde != null) {
+            sql.append(" AND c.dia >= ?");
+        }
+        if (hasta != null) {
+            sql.append(" AND c.dia <= ?");
+        }
+        sql.append(" ORDER BY c.dia DESC, c.fecha DESC");
+
+        try (Connection con = new conexion().conexion()) {
+            if (con == null) {
+                return lista;
+            }
+            try (PreparedStatement ps = con.prepareStatement(sql.toString())) {
+                int i = 1;
+                if (porUsuario) {
+                    ps.setString(i++, idUsuario.trim());
+                }
+                if (desde != null) {
+                    ps.setString(i++, desde.toString());
+                }
+                if (hasta != null) {
+                    ps.setString(i++, hasta.toString());
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Registro r = leer(rs);
+                        r.nombreUsuario = rs.getString("nombre");
+                        lista.add(r);
+                    }
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * Usuarios para el filtro del reporte: id y nombre.
+     */
+    public static List<String[]> listaUsuarios() throws Exception {
+        List<String[]> lista = new ArrayList<>();
+        try (Connection con = new conexion().conexion()) {
+            if (con == null) {
+                return lista;
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT id_usuario, Nombre FROM usuario ORDER BY Nombre");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new String[]{rs.getString("id_usuario"), rs.getString("Nombre")});
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * Rol de un usuario ("adm", "cajero", ...). Vacio si no existe.
+     */
+    public static String rolDe(String idUsuario) throws Exception {
+        if (idUsuario == null || idUsuario.trim().isEmpty()) {
+            return "";
+        }
+        try (Connection con = new conexion().conexion()) {
+            if (con == null) {
+                return "";
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT rol FROM usuario WHERE id_usuario = ?")) {
+                ps.setString(1, idUsuario.trim());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        String rol = rs.getString(1);
+                        return rol == null ? "" : rol.trim();
+                    }
+                }
+            }
+        }
+        return "";
     }
 
     /**

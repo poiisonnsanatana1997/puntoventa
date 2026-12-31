@@ -122,7 +122,9 @@ public class imprimirarqueo {
                 g2d.drawString("--------------------------------", 0, y); y += yShift;
 
                 // ---- El conteo ----
-                g2d.drawString("Vendiste hoy", 0, y);
+                // La etiqueta la arma el llamador: en un reporte de arqueos
+                // puede ser de un dia anterior, no de hoy.
+                g2d.drawString(etiquetaVentas, 0, y);
                 g2d.drawString(moneda(vendiste), getRightAlignedX(moneda(vendiste), (int) width, metrics), y);
                 y += yShift;
                 g2d.drawString("Fondo en la gaveta", 0, y);

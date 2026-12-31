@@ -5,6 +5,7 @@
  */
 package Vistas;
 
+import Inventario.ArqueoRegistro;
 import java.awt.Container;
 import java.beans.PropertyVetoException;
 import java.util.logging.Level;
@@ -50,6 +51,7 @@ public class Principal extends javax.swing.JFrame {
         Menu_administracion = new javax.swing.JMenu();
         jMenuItem6 = new javax.swing.JMenuItem();
         jMenuItem8 = new javax.swing.JMenuItem();
+        jMenuItem9 = new javax.swing.JMenuItem();
 
         jMenu1.setText("jMenu1");
 
@@ -159,6 +161,14 @@ public class Principal extends javax.swing.JFrame {
         });
         Menu_administracion.add(jMenuItem8);
 
+        jMenuItem9.setText("Reportes de arqueos");
+        jMenuItem9.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem9ActionPerformed(evt);
+            }
+        });
+        Menu_administracion.add(jMenuItem9);
+
         jMenuBar1.add(Menu_administracion);
 
         setJMenuBar(jMenuBar1);
@@ -263,6 +273,40 @@ public class Principal extends javax.swing.JFrame {
     }//GEN-LAST:event_jMenuItem8ActionPerformed
 
     /**
+     * Abre el reporte de arqueos de todos los usuarios.
+     *
+     * El menu ADMINISTRACION solo le aparece al administrador, pero igual se
+     * revisa el rol de la sesion: los arqueos de los cajeros no se muestran a
+     * un usuario sin permisos.
+     */
+    private void jMenuItem9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem9ActionPerformed
+        if (!esAdministrador()) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Solo el administrador puede ver los reportes de arqueos",
+                    "Reportes de arqueos", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        ReportesArqueos formEMP = new ReportesArqueos();
+        VentanaPrincipal.add(formEMP);
+        formEMP.pack();
+        formEMP.setVisible(true);
+        try {
+            formEMP.setMaximum(true);
+        } catch (PropertyVetoException ex) {
+            Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }//GEN-LAST:event_jMenuItem9ActionPerformed
+
+    /** true si el usuario de la sesion es administrador. */
+    private boolean esAdministrador() {
+        try {
+            return "adm".equals(ArqueoRegistro.rolDe(oculto.getText()));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
      * @param args the command line arguments
      */
     public static void main(String args[]) {
@@ -337,6 +381,7 @@ public class Principal extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem6;
     private javax.swing.JMenuItem jMenuItem7;
     private javax.swing.JMenuItem jMenuItem8;
+    private javax.swing.JMenuItem jMenuItem9;
     public javax.swing.JLabel oculto;
     // End of variables declaration//GEN-END:variables
 }

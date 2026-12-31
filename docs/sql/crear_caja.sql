@@ -125,6 +125,23 @@ SET @sql = IF(@hay_idx_ventas = 0,
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- ---------------------------------------------------------------------------
+-- 4) Indice para el reporte de arqueos
+--
+--    El reporte de ADMINISTRACION filtra por rango de dias y, a veces, por
+--    usuario: este indice evita el full scan de la tabla.
+-- ---------------------------------------------------------------------------
+SET @hay_idx_repo = (
+  SELECT COUNT(*) FROM information_schema.STATISTICS
+   WHERE TABLE_SCHEMA = DATABASE()
+     AND TABLE_NAME = 'cortes_caja'
+     AND INDEX_NAME = 'idx_cortes_caja_dia_usuario');
+
+SET @sql = IF(@hay_idx_repo = 0,
+  'CREATE INDEX `idx_cortes_caja_dia_usuario` ON `cortes_caja` (`dia`, `id_usuario`)',
+  'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ---------------------------------------------------------------------------
 -- Comprobaciones
 --   SELECT * FROM cortes_caja ORDER BY dia DESC, fecha DESC;
 --   SELECT id_usuario, SUM(total) FROM ventas
