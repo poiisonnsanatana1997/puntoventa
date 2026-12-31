@@ -145,7 +145,7 @@ public class Principal extends javax.swing.JFrame {
 
         Menu_administracion.setText("ADMINISTRACIÓN");
 
-        jMenuItem6.setText("Inventario");
+        jMenuItem6.setText("Reporte de ventas");
         jMenuItem6.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jMenuItem6ActionPerformed(evt);
@@ -233,7 +233,7 @@ public class Principal extends javax.swing.JFrame {
 
     private void jMenuItem6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem6ActionPerformed
         // TODO add your handling code here:
-        Inventario formEMP = new Inventario();
+        ReporteVentas formEMP = new ReporteVentas();
         VentanaPrincipal.add(formEMP);
         formEMP.setVisible(true);
         try {

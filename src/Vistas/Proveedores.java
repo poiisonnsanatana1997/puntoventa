@@ -10,7 +10,7 @@
  * de ventas no se rompe.
  *
  * El panel se arma en redisenarPanel() (llamado desde el constructor) con el
- * mismo criterio que Inventario y Corte, para que una regeneracion del form
+ * mismo criterio que ReporteVentas y Corte, para que una regeneracion del form
  * de NetBeans no lo borre.
  */
 package Vistas;
@@ -90,7 +90,7 @@ public class Proveedores extends javax.swing.JInternalFrame {
 
     /**
      * Arma el panel con el flujo entradas -> accion -> resultado, igual que
-     * Inventario y Corte.
+     * ReporteVentas y Corte.
      */
     private void redisenarPanel() {
         javax.swing.JPanel raiz = new javax.swing.JPanel(new BorderLayout(18, 0));

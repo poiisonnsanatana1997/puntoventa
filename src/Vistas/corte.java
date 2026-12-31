@@ -1,7 +1,7 @@
 /*
  * Corte del dia: ventas de un usuario en una fecha.
  *
- * El panel de control se rediseno con el mismo criterio que Inventario:
+ * El panel de control se rediseno con el mismo criterio que ReporteVentas:
  * entradas -> accion -> resultado, con los filtros sin checkboxes (se aplican
  * si el campo tiene texto), la tabla ocupando el ancho disponible y el total
  * en formato de moneda.
@@ -12,7 +12,7 @@
 package Vistas;
 
 import Conexion.conexion;
-// En el paquete Vistas ya hay una CLASE llamada Inventario (el JInternalFrame),
+// El paquete Vistas tiene una CLASE llamada ReporteVentas (el JInternalFrame),
 // asi que las clases del paquete Inventario se importan una por una.
 import Inventario.ArqueoRegistro;
 import Inventario.imprimirarqueo;
@@ -45,7 +45,7 @@ public class corte extends javax.swing.JInternalFrame {
     private javax.swing.JButton botonReimprimir = new javax.swing.JButton("Reimprimir ticket");
     /** Abre el arqueo de caja del turno del usuario de la sesion. */
     private javax.swing.JButton botonArqueo = new javax.swing.JButton("Arqueo de caja");
-    /** Fin del periodo del corte (como en Inventario). */
+    /** Fin del periodo del corte (como en ReporteVentas). */
 
     // ---- Pestana de arqueos ----
     /** Tabla con el arqueo del usuario de la sesion (solo el suyo). */
@@ -235,7 +235,7 @@ public class corte extends javax.swing.JInternalFrame {
         raiz.add(pestanas(), BorderLayout.CENTER);
 
         // El content pane usaba GroupLayout; hay que cambiarlo explicitamente
-        // o el panel nuevo no se dibuja (mismo caso que Inventario con jPanel1).
+        // o el panel nuevo no se dibuja (mismo caso que ReporteVentas con jPanel1).
         getContentPane().removeAll();
         getContentPane().setLayout(new BorderLayout());
         getContentPane().add(raiz, BorderLayout.CENTER);
@@ -298,11 +298,11 @@ public class corte extends javax.swing.JInternalFrame {
     }
 
     /**
-     * Control de periodo, identico al de Inventario: [desde] -> [hasta] dentro de
+     * Control de periodo, identico al de ReporteVentas: [desde] -> [hasta] dentro de
      * un panel con borde. El corte cubre lo que se elija.
      */
     /**
-     * Control de un solo dia, con el mismo tratamiento que el de Inventario:
+     * Control de un solo dia, con el mismo tratamiento que el de ReporteVentas:
      * el selector de fecha dentro de un panel con borde.
      */
     private javax.swing.JPanel controlFecha() {
@@ -500,7 +500,7 @@ public class corte extends javax.swing.JInternalFrame {
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         cancelar();
-        // El periodo se toma de los dos selectores, igual que en Inventario.
+        // El periodo se toma de los dos selectores, igual que en ReporteVentas.
         String Fecha = ((javax.swing.JTextField) dateEditor(Primero)).getText();
         // El usuario no se puede cambiar desde la pantalla: es el que inicio sesion.
         String usuario = oculto2.getText().trim();

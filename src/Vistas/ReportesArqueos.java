@@ -39,7 +39,7 @@ import javax.swing.table.DefaultTableModel;
  *   - Usuario: todos o uno.
  *   - Estado del cuadre: todos, cuadra, falta o sobran.
  *
- * El diseno sigue el del modulo de Inventario: panel de izquierda con
+ * El diseno sigue el del modulo de ReporteVentas: panel de izquierda con
  * secciones numeradas, tabla a la derecha y resultado con los totales.
  */
 public class ReportesArqueos extends javax.swing.JInternalFrame {
@@ -95,7 +95,7 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
     }
 
     // =====================================================================
-    // Armado (mismo esquema que el modulo de Inventario)
+    // Armado (mismo esquema que el modulo de ReporteVentas)
     // =====================================================================
 
     private void redisenarPanel() {
@@ -174,7 +174,7 @@ public class ReportesArqueos extends javax.swing.JInternalFrame {
         setContentPane(panel);
     }
 
-    /** Titulo de seccion, como en Inventario. */
+    /** Titulo de seccion, como en ReporteVentas. */
     private JLabel encabezado(String texto) {
         JLabel l = new JLabel(texto);
         l.setFont(new Font("SansSerif", Font.BOLD, 11));

@@ -14,12 +14,12 @@ import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
-public class Inventario extends javax.swing.JInternalFrame {
+public class ReporteVentas extends javax.swing.JInternalFrame {
 DefaultTableModel modelo;
     /**
-     * Creates new form Inventario
+     * Creates new form ReporteVentas
      */
-    public Inventario() {
+    public ReporteVentas() {
         initComponents();
         modelo =  new DefaultTableModel();
         modelo.addColumn("Fecha");
@@ -33,7 +33,7 @@ DefaultTableModel modelo;
         this.inventario.setModel(modelo);
         redisenarPanel();
         // Las columnas se reparten el ancho disponible del scroll pane.
-        // (Inventario es un JInternalFrame y Principal ya lo abre con setMaximum(true);
+        // (ReporteVentas es un JInternalFrame y Principal ya lo abre con setMaximum(true);
         // lo que faltaba era que el scroll pane creciera con el marco, no su tamano.)
         this.inventario.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
     }
