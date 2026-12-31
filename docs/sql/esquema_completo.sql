@@ -29,6 +29,12 @@
 SET NAMES utf8mb4;
 SET SESSION group_concat_max_len = 8192;
 
+-- Modo de actualizacion segura apagado SOLO durante este script.
+-- MySQL Workbench lo enciende por defecto, y con el error 1175 detiene el
+-- script en los UPDATE que no llevan WHERE (el de usuario es el primero).
+-- Esto es una variable de la sesion: no cambia nada del servidor.
+SET SQL_SAFE_UPDATES = 0;
+
 -- MySQL 8 permite poner una columna en un lugar concreto (AFTER). En MySQL 5.7
 -- no existe esa opcion, asi que ahi las columnas nuevas se agregan al final
 -- (el orden de las columnas no le importa a la app).
