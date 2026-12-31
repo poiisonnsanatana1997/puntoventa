@@ -48,7 +48,7 @@ public class Login extends javax.swing.JFrame {
 
         jLabel2.setText("Contraseña");
 
-        Text_contraseña.setText("jPasswordField1");
+        Text_contraseña.setText("");
 
         Btn_ingresar.setText("Ingresar");
         Btn_ingresar.addActionListener(new java.awt.event.ActionListener() {
